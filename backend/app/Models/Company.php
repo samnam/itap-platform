@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Company extends Model
 {
@@ -51,6 +52,47 @@ class Company extends Model
     public function departments(): HasMany
     {
         return $this->hasMany(Department::class);
+    }
+
+    public function locations(): HasMany
+    {
+        return $this->hasMany(CompanyLocation::class);
+    }
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(CompanyService::class)->orderBy('sort_order');
+    }
+
+    public function media(): HasMany
+    {
+        return $this->hasMany(CompanyMedia::class);
+    }
+
+    public function businessHours(): HasMany
+    {
+        return $this->hasMany(BusinessHour::class);
+    }
+
+    public function leads(): HasMany
+    {
+        return $this->hasMany(Lead::class);
+    }
+
+    public function nfcTags(): HasMany
+    {
+        return $this->hasMany(NfcTag::class);
+    }
+
+    public function settings(): HasOne
+    {
+        return $this->hasOne(CompanySetting::class);
+    }
+
+    /** Settings row, created with defaults on first access. */
+    public function settingsOrDefault(): CompanySetting
+    {
+        return $this->settings()->firstOrCreate([]);
     }
 
     public function cards(): HasMany

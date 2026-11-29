@@ -66,6 +66,11 @@ class User extends Authenticatable
         return $this->hasMany(Card::class);
     }
 
+    public function nfcTags(): HasMany
+    {
+        return $this->hasMany(NfcTag::class);
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
