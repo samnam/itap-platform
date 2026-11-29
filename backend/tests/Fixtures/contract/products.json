@@ -1,0 +1,29 @@
+{
+ "message": "string",
+ "data": [
+  {
+   "id": "int",
+   "name": "string",
+   "slug": "string",
+   "subtitle": "string",
+   "description": "string",
+   "compatibility": "string",
+   "created_at": "string",
+   "updated_at": "string",
+   "variances": [
+    {
+     "id": "int",
+     "product_id": "int",
+     "price": "int",
+     "images": [
+      "string"
+     ],
+     "colors": "string",
+     "qty": "int",
+     "created_at": "string",
+     "updated_at": "string"
+    }
+   ]
+  }
+ ]
+}

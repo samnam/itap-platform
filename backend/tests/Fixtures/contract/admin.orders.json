@@ -1,0 +1,44 @@
+{
+ "current_page": "int",
+ "data": [
+  {
+   "id": "int",
+   "user_id": "int",
+   "varianse_id": "int",
+   "email": "string",
+   "phone_num": "string",
+   "qty": "int",
+   "total_cost": "string",
+   "address": "string",
+   "out_for_delivery": "int",
+   "delivered": "int",
+   "status": "string",
+   "created_at": "string",
+   "updated_at": "string",
+   "user": {
+    "id": "int",
+    "fName": "string",
+    "lName": "null",
+    "email": "string",
+    "phone_num": "string"
+   }
+  }
+ ],
+ "first_page_url": "string",
+ "from": "int",
+ "last_page": "int",
+ "last_page_url": "string",
+ "links": [
+  {
+   "url": "null",
+   "label": "string",
+   "active": "bool"
+  }
+ ],
+ "next_page_url": "null",
+ "path": "string",
+ "per_page": "int",
+ "prev_page_url": "null",
+ "to": "int",
+ "total": "int"
+}

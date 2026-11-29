@@ -1,0 +1,50 @@
+{
+ "statistics": {
+  "total": "int",
+  "by_status": {
+   "CLAIMED": "int",
+   "IN_STOCK": "int",
+   "BLACKLISTED": "int"
+  }
+ },
+ "items": {
+  "current_page": "int",
+  "data": [
+   {
+    "id": "string",
+    "variant_id": "int",
+    "assigned": "int",
+    "status": "string",
+    "created_at": "string",
+    "updated_at": "string",
+    "batch": "string",
+    "user_id": "null",
+    "company_id": "int",
+    "claimed_slug": "string",
+    "user": "null",
+    "company": {
+     "id": "int",
+     "slug": "string",
+     "logo_url": "null"
+    }
+   }
+  ],
+  "first_page_url": "string",
+  "from": "int",
+  "last_page": "int",
+  "last_page_url": "string",
+  "links": [
+   {
+    "url": "null",
+    "label": "string",
+    "active": "bool"
+   }
+  ],
+  "next_page_url": "string",
+  "path": "string",
+  "per_page": "int",
+  "prev_page_url": "null",
+  "to": "int",
+  "total": "int"
+ }
+}

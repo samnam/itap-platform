@@ -25,8 +25,13 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
+            'type' => 'individual',
+            'account_type' => 'individual',
+            'fName' => fake()->firstName(),
+            'lName' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
+            'phone_num' => '+974'.fake()->numerify('5#######'),
+            'profile_url_slug' => Str::slug(fake()->unique()->userName()).'-'.Str::random(5),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
@@ -36,6 +41,11 @@ class UserFactory extends Factory
     /**
      * Indicate that the model's email address should be unverified.
      */
+    public function superAdmin(): static
+    {
+        return $this->state(fn () => ['type' => 'super_admin']);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [

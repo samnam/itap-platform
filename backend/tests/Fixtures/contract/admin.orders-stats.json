@@ -1,0 +1,7 @@
+{
+ "total_orders": "int",
+ "pending": "int",
+ "processing": "int",
+ "shipped": "int",
+ "completed": "int"
+}

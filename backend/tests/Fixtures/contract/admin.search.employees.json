@@ -1,0 +1,64 @@
+{
+ "current_page": "int",
+ "data": [
+  {
+   "id": "int",
+   "user_id": "int",
+   "company_id": "int",
+   "department_id": "int",
+   "position": "string",
+   "role": "string",
+   "status": "string",
+   "created_at": "string",
+   "updated_at": "string",
+   "user": {
+    "id": "int",
+    "type": "string",
+    "fName": "string",
+    "mName": "null",
+    "lName": "string",
+    "email": "string",
+    "email_verified_at": "string",
+    "phone_num": "string",
+    "sex": "string",
+    "age": "string",
+    "profile_url_slug": "string",
+    "profile_image": "null",
+    "profile_video": "null",
+    "profile_animation": "null",
+    "bio": "null",
+    "profile_language": "null",
+    "email_signature": "null",
+    "company_name": "null",
+    "position": "null",
+    "fcm_token": "null",
+    "created_at": "string",
+    "updated_at": "string",
+    "metadata": "null"
+   },
+   "company": {
+    "id": "int",
+    "name": "string",
+    "slug": "string",
+    "logo_url": "null"
+   }
+  }
+ ],
+ "first_page_url": "string",
+ "from": "int",
+ "last_page": "int",
+ "last_page_url": "string",
+ "links": [
+  {
+   "url": "null",
+   "label": "string",
+   "active": "bool"
+  }
+ ],
+ "next_page_url": "string",
+ "path": "string",
+ "per_page": "int",
+ "prev_page_url": "null",
+ "to": "int",
+ "total": "int"
+}

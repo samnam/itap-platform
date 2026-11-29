@@ -13,10 +13,28 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+            // Field names match the legacy iTap API (camelCase names kept on purpose).
+            $table->string('type', 32)->default('individual')->index(); // super_admin | individual | company | employee
+            $table->string('account_type', 32)->default('individual');
+            $table->string('fName')->nullable();
+            $table->string('mName')->nullable();
+            $table->string('lName')->nullable();
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password')->nullable(); // null for social-login accounts
+            $table->string('phone_num', 32)->nullable();
+            $table->string('sex', 16)->nullable();
+            $table->string('age', 8)->nullable();
+            $table->string('profile_url_slug')->nullable()->unique();
+            $table->text('profile_image')->nullable();
+            $table->text('profile_video')->nullable();
+            $table->text('profile_animation')->nullable();
+            $table->text('bio')->nullable();
+            $table->string('profile_language', 8)->nullable();
+            $table->text('email_signature')->nullable();
+            $table->string('company_name')->nullable();
+            $table->string('position')->nullable();
+            $table->text('fcm_token')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });
