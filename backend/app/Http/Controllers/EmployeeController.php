@@ -449,10 +449,17 @@ class EmployeeController extends Controller
 
         $data = $request->validate([
             'status' => 'nullable|in:active,pending,inactive',
-            'roles' => 'nullable|string',
+            'role' => 'nullable|in:admin,employee,manager,subscriber',
+            'roles' => 'nullable|in:admin,employee,manager,subscriber', // old name, still accepted
         ]);
 
-        $employee->update($data); 
+        $changes = array_filter([
+            'status' => $data['status'] ?? null,
+            'role' => $data['role'] ?? $data['roles'] ?? null,
+        ]);
+        if ($changes) {
+            $employee->forceFill($changes)->save();
+        }
 
         return response()->json(['message' => 'Status updated', 'data' => $employee]);
     }

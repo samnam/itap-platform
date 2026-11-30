@@ -4,6 +4,10 @@ Every change to request or response formats made during the refactor, so the Flu
 
 | Date | Endpoint | Change | Client action |
 |---|---|---|---|
+| 2026-11-30 | `GET /api/admin/cards` | Now a paginator in `data` (`data.data`, `data.total`, ...); `per_page` 1–100 (default 30). Was an empty object. | Read `data.data`. |
+| 2026-11-30 | `PUT /api/company/employees/{id}/status` | `role` (`admin`, `employee`, `manager`, `subscriber`) is now saved; other values **422**. | Send `role`. |
+| 2026-11-30 | `GET /api/company/analytics/activity` | Works (was 500). Numbers are no longer altered for the demo account. | None. |
+| 2026-11-30 | `PUT /api/review/claimed-url` | 3 changes per 30 minutes per account (**429**). | Show the message. |
 | 2026-11-30 | New `profile_url_slug` values (registration, name/phone change, social sign-up) | Only letters (any language) and digits before `-NNNNN`; spaces and symbols are dropped. Existing slugs don't change. | None. |
 | 2026-11-30 | `GET /api/user` (employees), `GET /api/company/settings` | `google_business_api_key` and `lead_notification_unsubscribe_token` are no longer returned. Settings include `google_business_api_key_set` (true/false). | Settings form: show "key saved" instead of the value. |
 | 2026-11-30 | `POST /api/company/settings` | An empty `google_business_api_key` keeps the stored key; send `remove_google_business_api_key: true` to delete it. | Only send the key when it's changed. |

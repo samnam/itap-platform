@@ -28,9 +28,11 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());
         });
 
-        // RateLimiter::for('review-claimed-url', function (Request $request) {
-        //     return Limit::perMinutes(30, 3)->by($request->user()?->id ?: $request->ip());
-        // });
+        // Used by PUT /api/review/claimed-url. It was commented out: Laravel 10 then fell
+        // back to 60 requests a minute, and Laravel 11 refuses an undefined limiter (500).
+        RateLimiter::for('review-claimed-url', function (Request $request) {
+            return Limit::perMinutes(30, 3)->by($request->user()?->id ?: $request->ip());
+        });
 
         $this->routes(function () {
             Route::middleware('api')

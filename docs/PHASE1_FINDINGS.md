@@ -63,6 +63,10 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 55 | Low | Wallet passes | The `.p12` certificate password was passed on the OpenSSL command line (visible in process lists). | Passed via an environment variable (`-passin env:`). | ✅ Fixed |
 | 56 | High | Public pages (XSS) | Profile slugs were built from raw names, and the NFC landing page wrote the redirect URL (containing the slug) into JavaScript unescaped: a name like `Eve";alert(1);//` ran script for everyone tapping that card. No current slug contains such characters (3 contain spaces). | Landing page uses JSON escaping; new slugs (registration, profile edit, social sign-up) keep only letters and digits (Arabic included). Existing slugs unchanged. | ✅ Fixed |
 | 57 | Low | CORS | Production CORS allowed a plain-HTTP IP address and localhost origins. | `CORS_ALLOWED_ORIGINS` setting; defaults to the https iTap domains; localhost only when `APP_ENV=local`. | ✅ Fixed |
+| 58 | Medium | Company analytics | `GET /api/company/analytics/activity` always returned 500 (an undefined variable in code that inflated numbers for one demo account: taps ×0.4, leads ×3). | Demo-scaling code removed; chart returns real numbers. Found during phase 2. | ✅ Fixed |
+| 59 | Low | Company employees | `PUT /api/company/employees/{id}/status` ignored the role (validated `roles`, stored nothing). | Accepts `role` (`admin`, `employee`, `manager`, `subscriber`); `roles` still accepted. | ✅ Fixed |
+| 60 | Low | Super admin | `GET /api/admin/cards` returned `data: {}` (query never run). | Paginated list (`per_page`, max 100). | ✅ Fixed |
+| 61 | Low | Review account | The `review-claimed-url` rate limiter was commented out; Laravel 10 silently used 60/min, Laravel 11 fails with 500. | Limiter defined again (3 per 30 minutes). | ✅ Fixed |
 
 ## Production actions (outside the code)
 

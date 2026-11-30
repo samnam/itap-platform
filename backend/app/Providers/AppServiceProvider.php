@@ -16,6 +16,14 @@ class AppServiceProvider extends ServiceProvider
 {
 
 
+    public function register(): void
+    {
+        // Analytics event buffer: Redis (default) or database (hosting without Redis).
+        $this->app->singleton(\App\Services\Analytics\AnalyticsBuffer::class, fn () => config('itap.analytics_buffer') === 'database'
+            ? new \App\Services\Analytics\DatabaseAnalyticsBuffer()
+            : new \App\Services\Analytics\RedisAnalyticsBuffer());
+    }
+
     public function boot(): void
     {
         User::observe(UserObserver::class);

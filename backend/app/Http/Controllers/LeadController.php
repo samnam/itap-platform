@@ -459,7 +459,7 @@ class LeadController extends Controller
 
         DB::afterCommit(function () use ($analyticsData) {
             try {
-                Redis::rpush('analytics:buffer', json_encode($analyticsData));
+                app(\App\Services\Analytics\AnalyticsBuffer::class)->push($analyticsData);
             } catch (\Throwable $e) {
                 \Log::warning('Analytics buffer unavailable; lead event not counted: '.$e->getMessage());
             }

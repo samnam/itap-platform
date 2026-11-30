@@ -19,19 +19,12 @@ class ProcessAnalyticsBuffer extends Command
 
     public function handle()
     {
-        $redisKey = 'analytics:buffer';
-        $processingKey = 'analytics:buffer:processing';
-
-        // 1. Claim a batch atomically. RENAME moves the whole buffer in one step, so events
-        //    arriving during processing land in a fresh buffer instead of being lost.
-        //    A batch left over from a failed run is retried first.
-        if (! Redis::exists($processingKey)) {
-            if (Redis::llen($redisKey) == 0) return;
-            Redis::rename($redisKey, $processingKey);
-        }
-
-        // 2. Read the claimed batch (deleted only after it is saved, step 9)
-        $logs = Redis::lrange($processingKey, 0, -1);
+        // 1-2. Claim a batch (a leftover from a failed run first). It's deleted only after
+        //      it's saved (step 9), so a failure never loses events.
+        $buffer = app(\App\Services\Analytics\AnalyticsBuffer::class);
+        $batch = $buffer->claim();
+        if (! $batch) return;
+        $logs = $batch['events'];
         $count = count($logs);
         $this->info("Processing {$count} records...");
 
@@ -197,7 +190,7 @@ class ProcessAnalyticsBuffer extends Command
             });
 
             // Saved: now the batch can go.
-            Redis::del($processingKey);
+            $buffer->complete($batch['id']);
             $this->info('Success: Stats, Locations, and Visits processed.');
 
         } catch (\Exception $e) {

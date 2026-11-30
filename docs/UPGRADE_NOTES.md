@@ -17,3 +17,9 @@ Branch: `phase2/laravel-upgrade`, merged to `main` when the full test suite pass
 | Carbon 2 → 3 | `diffIn*()` returns signed floats | No `diffIn*` calls in the app |
 | FCM channel 4 → 5, Firebase 5 → 6 | Package majors | Payload covered by `tests/Unit/PushNotificationPayloadTest.php` |
 | Old `->change()` migrations | Need all column attributes in L11 | Not re-run: tests and fresh installs load `database/schema/mysql-schema.sql` |
+| Named rate limiters | An undefined limiter now throws (L10 silently fell back to 60/min) | Defined `review-claimed-url` again (finding #61) |
+
+## Status
+
+- **Laravel 11:** done. 141 tests pass (`php artisan test`) on 11.57.2.
+- **Redis optional:** analytics buffer is pluggable (`ANALYTICS_BUFFER=redis|database`), so MilesWeb plans without Redis work. Covered by `DatabaseAnalyticsBufferTest`.
