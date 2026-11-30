@@ -124,13 +124,18 @@ class SuperAdminNotificationController extends Controller
 
         $perPage = min((int) $request->input('per_page', 20), 100);
 
-        // Limit execution time to avoid long-running queries blocking the DB (MySQL 8.0+)
-        $maxExecutionMs = 30000; // 30 seconds
-        DB::statement("SET SESSION max_execution_time = {$maxExecutionMs}");
+        // Cap the query at 30 seconds so a slow search can't hold the database.
+        // MySQL calls the setting max_execution_time (ms); MariaDB max_statement_time (s).
+        $mariadb = DB::connection()->getDriverName() === 'mariadb'
+            || str_contains(strtolower((string) DB::selectOne('select version() as v')->v), 'mariadb');
+        [$set, $reset] = $mariadb
+            ? ['SET SESSION max_statement_time = 30', 'SET SESSION max_statement_time = 0']
+            : ['SET SESSION max_execution_time = 30000', 'SET SESSION max_execution_time = 0'];
+        DB::statement($set);
         try {
             $notifications = $query->paginate($perPage);
         } finally {
-            DB::statement('SET SESSION max_execution_time = 0');
+            DB::statement($reset);
         }
 
         return response()->json([
