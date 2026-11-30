@@ -130,4 +130,21 @@ class LeadsDashboardTest extends TestCase
         $this->assertSame('Mona', \App\Exports\LeadsExport::cell('Mona'));
         $this->assertNull(\App\Exports\LeadsExport::cell(null));
     }
+
+    /** FIXED (finding #35): card stats and visitor locations are only for people who manage the card. */
+    public function test_card_analytics_are_private(): void
+    {
+        $owner = $this->makeUser();
+        $card = $this->makeCard($owner);
+        \App\Models\CardLocationStat::create(['card_id' => $card->id, 'country' => 'Qatar', 'city' => 'Doha', 'visit_count' => 5]);
+        $range = ['start_date' => '2026-11-01', 'end_date' => '2026-11-30'];
+
+        $this->actingAs($this->makeUser());
+        $this->getJson("/api/cards/{$card->id}/locations")->assertNotFound();
+        $this->postJson("/api/cards/{$card->id}/stats", $range)->assertNotFound();
+
+        $this->actingAs($owner);
+        $this->assertStringContainsString('Doha', $this->getJson("/api/cards/{$card->id}/locations")->assertOk()->getContent());
+        $this->postJson("/api/cards/{$card->id}/stats", $range)->assertOk();
+    }
 }

@@ -4,6 +4,7 @@ Every change to request or response formats made during the refactor, so the Flu
 
 | Date | Endpoint | Change | Client action |
 |---|---|---|---|
+| 2026-11-30 | `POST /api/cards/{id}/stats`, `GET /api/cards/{id}/locations` | Only for the card's owner, company or company admins; others get **404** `{"message": "Card not found or access denied"}`. | None for owners. |
 | 2026-11-30 | `/api/order` (signed-in list/create/update/delete), `/api/ai/*`, `/api/review/claimed-url`, `/api/metadata` | **Individual accounts only.** Company logins get **403** `{"message": "This feature is only available for individual accounts."}`. | Company app/dashboard: don't call these (or ignore 403 for metadata). |
 | 2026-11-30 | `GET /api/statistics`, `GET /api/cards/{num}/statistics`, `GET /api/cards/{card}/wallet-pass` as a **company** | Use the company's own cards (previously the cards of the user with the same id). | None. |
 | 2026-11-30 | `GET /api/cards/{cardId}/leads` | Only the card's owner, its company, or that company's admins; others get **404** `{"message": "Card not found or access denied"}` (was 200 with the leads). | None for owners. |

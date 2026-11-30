@@ -84,6 +84,11 @@ class AnalyticsController extends Controller
      */
     public function getCardStats(Request $request, $cardId): JsonResponse
     {
+        $card = \App\Models\Card::find($cardId);
+        if (!$card || !$card->isManageableBy($request->user())) {
+            return response()->json(['message' => 'Card not found or access denied'], 404);
+        }
+
         // 1. Validation
         $request->validate([
             'start_date' => 'required|date_format:Y-m-d',
@@ -231,8 +236,13 @@ class AnalyticsController extends Controller
     /**
      * Get Aggregated Locations
      */
-    public function getCardLocations($cardId): JsonResponse
+    public function getCardLocations(Request $request, $cardId): JsonResponse
     {
+        $card = \App\Models\Card::find($cardId);
+        if (!$card || !$card->isManageableBy($request->user())) {
+            return response()->json(['message' => 'Card not found or access denied'], 404);
+        }
+
         $stats = CardLocationStat::where('card_id', $cardId)
             ->get(['country', 'city', 'visit_count']);
 

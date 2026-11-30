@@ -40,6 +40,7 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 32 | Medium | Company leads | Company leads list and transfer read a non-existent `users.company_id`: company admins were always refused. | Use the company resolved by the `company` middleware. | ✅ Fixed |
 | 33 | Medium | Exports | Visitor-typed lead text exported raw: line breaks injected vCard fields; `=`/`+`/`-`/`@` became Excel formulas. | vCard escaping; apostrophe prefix in Excel. | ✅ Fixed |
 | 34 | High | Account isolation | More `user_id = signed-in id` lookups reachable by company logins: company #N got user #N's **orders** (address, phone), **statistics**, **Wallet pass**, could change user #N's **review-tag redirect** (send their customers to any URL), run **AI jobs** on their cards, and overwrite their **device metadata**. | `Card::ownedBy()` for statistics/Wallet; new `individual` middleware on orders, AI, review and metadata routes. | ✅ Fixed |
+| 35 | Medium | Card analytics | `POST /api/cards/{id}/stats` and `GET /api/cards/{id}/locations` returned any card's taps and visitor cities to any signed-in user. | Same rule as leads (`isManageableBy`), 404 otherwise. | ✅ Fixed |
 
 ## Hosting implications (MilesWeb)
 
