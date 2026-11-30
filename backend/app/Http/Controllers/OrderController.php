@@ -17,6 +17,12 @@ use App\Traits\IssuesCards;
 class OrderController extends Controller
 {
     use IssuesCards;
+
+    /** Most items in one order (orders reserve stock before any payment). */
+    private const MAX_QTY = 10;
+
+    /** Messages that are safe to show the customer. */
+    private const CUSTOMER_ERRORS = ['Not enough stock for this variant', 'No available NFC tags in inventory.'];
     /**
      * List User Orders.
      */
@@ -71,7 +77,7 @@ class OrderController extends Controller
 
         $validated = $request->validate([
             'varianse_id' => ['required', 'exists:varianses,id'],
-            'qty'         => ['required', 'integer', 'min:1'],
+            'qty'         => ['required', 'integer', 'min:1', 'max:'.self::MAX_QTY],
             'address'     => ['required', 'string', 'max:500'],
             'email'       => [$user ? 'nullable' : 'required', 'email', 'string', 'max:500'],
             'phone_num'   => [$user ? 'nullable' : 'required', 'string', 'max:500'],
@@ -114,8 +120,10 @@ class OrderController extends Controller
                     'data'    => $order->load('varianse.product')
                 ], 201);
             });
-        } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            \Log::error('Order creation failed: '.$e->getMessage());
+
+            return response()->json(['message' => 'Could not place the order. Please try again.'], 500);
         }
     }
 
@@ -133,8 +141,12 @@ class OrderController extends Controller
              return response()->json(['message' => 'Unauthorized'], 403);
         }
 
+        if ($order->status !== 'pending') {
+            return response()->json(['message' => 'Only pending orders can be changed.'], 409);
+        }
+
         $validated = $request->validate([
-            'qty'     => ['sometimes', 'integer', 'min:1'],
+            'qty'     => ['sometimes', 'integer', 'min:1', 'max:'.self::MAX_QTY],
             'address' => ['sometimes', 'string', 'max:500']
         ]);
 
@@ -203,8 +215,13 @@ class OrderController extends Controller
                 'data'    => $updatedOrder->load('varianse')
             ]);
 
-        } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            if (in_array($e->getMessage(), self::CUSTOMER_ERRORS, true)) {
+                return response()->json(['message' => $e->getMessage()], 400);
+            }
+            \Log::error('Order update failed: '.$e->getMessage());
+
+            return response()->json(['message' => 'Could not update the order. Please try again.'], 500);
         }
     }
 
@@ -223,8 +240,9 @@ class OrderController extends Controller
                     return response()->json(['message' => 'Order is already cancelled'], 400);
                 }
 
-                if ($order->status === 'delivered' || $order->status === 'completed') {
-                    return response()->json(['message' => 'Cannot cancel delivered order'], 400);
+                if (! in_array($order->status, ['pending', 'processing'], true)) {
+                    // Shipped/delivered/completed orders have left the warehouse: no stock to restore.
+                    return response()->json(['message' => 'This order can no longer be cancelled.'], 409);
                 }
 
                 // 1. Release Assigned NFC Tags (If Admin fulfilled it)
@@ -244,8 +262,12 @@ class OrderController extends Controller
 
                 return response()->json(['message' => 'Order cancelled and stock restored successfully']);
             });
-        } catch (\Exception $e) {
-            return response()->json(['message' => $e->getMessage()], 500);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json(['message' => 'Order not found'], 404);
+        } catch (\Throwable $e) {
+            \Log::error('Order cancellation failed: '.$e->getMessage());
+
+            return response()->json(['message' => 'Could not cancel the order. Please try again.'], 500);
         }
     }
 

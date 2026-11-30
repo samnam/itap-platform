@@ -4,6 +4,9 @@ Every change to request or response formats made during the refactor, so the Flu
 
 | Date | Endpoint | Change | Client action |
 |---|---|---|---|
+| 2026-11-30 | `POST /api/order` | `qty` max **10** (422 above). Limited to **5 orders/min per IP** (429). Guest orders now succeed (were 500). Server errors: 500 generic message (was 400 with raw text). | Show 422/429 messages. |
+| 2026-11-30 | `PUT /api/order/{id}` | Only **pending** orders: otherwise **409** `{"message": "Only pending orders can be changed."}`. `qty` max 10. | Hide edit for non-pending orders. |
+| 2026-11-30 | `DELETE /api/order/{id}` | Only **pending/processing** orders: otherwise **409** `{"message": "This order can no longer be cancelled."}` (was 400, and shipped orders could be cancelled). Unknown/foreign order: **404**. | Hide cancel for shipped orders. |
 | 2026-11-30 | `POST /api/cards/{id}/stats`, `GET /api/cards/{id}/locations` | Only for the card's owner, company or company admins; others get **404** `{"message": "Card not found or access denied"}`. | None for owners. |
 | 2026-11-30 | `/api/order` (signed-in list/create/update/delete), `/api/ai/*`, `/api/review/claimed-url`, `/api/metadata` | **Individual accounts only.** Company logins get **403** `{"message": "This feature is only available for individual accounts."}`. | Company app/dashboard: don't call these (or ignore 403 for metadata). |
 | 2026-11-30 | `GET /api/statistics`, `GET /api/cards/{num}/statistics`, `GET /api/cards/{card}/wallet-pass` as a **company** | Use the company's own cards (previously the cards of the user with the same id). | None. |

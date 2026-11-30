@@ -1,0 +1,39 @@
+{
+    "status": 201,
+    "body": {
+        "message": "Order created successfully",
+        "data": {
+            "user_id": "<int-id>",
+            "email": "guest@example.test",
+            "phone_num": "+97450000000",
+            "varianse_id": "<int-id>",
+            "qty": 2,
+            "total_cost": 198,
+            "address": "Doha",
+            "status": "pending",
+            "updated_at": "<datetime>",
+            "created_at": "<datetime>",
+            "id": "<int-id>",
+            "varianse": {
+                "id": "<int-id>",
+                "product_id": "<int-id>",
+                "price": 99,
+                "images": [],
+                "colors": "black",
+                "qty": 48,
+                "created_at": "<datetime>",
+                "updated_at": "<datetime>",
+                "product": {
+                    "id": "<int-id>",
+                    "name": "NFC Card",
+                    "slug": "nfc-card",
+                    "subtitle": null,
+                    "description": "x",
+                    "compatibility": null,
+                    "created_at": "<datetime>",
+                    "updated_at": "<datetime>"
+                }
+            }
+        }
+    }
+}

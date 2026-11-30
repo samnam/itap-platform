@@ -41,6 +41,10 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 33 | Medium | Exports | Visitor-typed lead text exported raw: line breaks injected vCard fields; `=`/`+`/`-`/`@` became Excel formulas. | vCard escaping; apostrophe prefix in Excel. | ✅ Fixed |
 | 34 | High | Account isolation | More `user_id = signed-in id` lookups reachable by company logins: company #N got user #N's **orders** (address, phone), **statistics**, **Wallet pass**, could change user #N's **review-tag redirect** (send their customers to any URL), run **AI jobs** on their cards, and overwrite their **device metadata**. | `Card::ownedBy()` for statistics/Wallet; new `individual` middleware on orders, AI, review and metadata routes. | ✅ Fixed |
 | 35 | Medium | Card analytics | `POST /api/cards/{id}/stats` and `GET /api/cards/{id}/locations` returned any card's taps and visitor cities to any signed-in user. | Same rule as leads (`isManageableBy`), 404 otherwise. | ✅ Fixed |
+| 36 | High | Orders | Public checkout had no quantity cap or rate limit; orders reserve stock with no payment, so stock could be drained with fake orders. | Max 10 per order; 5 orders/min per IP. | ✅ Fixed |
+| 37 | Medium | Orders | Customers could change the quantity of shipped/completed orders (creating cards with no payment) and cancel shipped orders (restoring stock that had left). | Changes only while pending; cancel only pending/processing (409 otherwise). | ✅ Fixed |
+| 38 | High | Orders | **Guest checkout always failed** for people without an account (`orders.user_id` NOT NULL). Deleting an account also deleted its orders. | Migration: `user_id` nullable, `ON DELETE SET NULL`. | ✅ Fixed |
+| 39 | Medium | Orders | Internal errors sent to customers; cancelling someone else's order gave 500 with the raw error. | Generic messages, 404. | ✅ Fixed |
 
 ## Hosting implications (MilesWeb)
 

@@ -1,0 +1,6 @@
+{
+    "status": 200,
+    "body": {
+        "message": "Order cancelled and stock restored successfully"
+    }
+}

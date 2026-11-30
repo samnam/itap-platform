@@ -495,7 +495,8 @@ Route::middleware(['auth:sanctum', 'super_admin', 'verified'])->prefix('admin')-
 
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{idOrSlug}', [ProductController::class, 'show']);
-Route::post('/order', [OrderController::class ,'store']);  
+// Public checkout: rate limited because orders reserve stock before any payment.
+Route::post('/order', [OrderController::class ,'store'])->middleware('throttle:5,1');
 
 
 Route::get('/company/{slug}', [PublicCompanyController::class, 'getBySlug']);
