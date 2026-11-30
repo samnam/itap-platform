@@ -183,7 +183,7 @@ class SuperAdminEmployeeController extends Controller
                 'email' => $email,
                 'password' => Hash::make(isset($row['password']) && $row['password'] !== ''
                     ? (string) $row['password']
-                    : '123456789'),
+                    : \Illuminate\Support\Str::password(32)), // no shared default; employee resets it
                 'phone_num' => $row['phone_num'],
                 'age' => array_key_exists('age', $row) ? $row['age'] : null,
                 'sex' => array_key_exists('sex', $row) ? $row['sex'] : null,

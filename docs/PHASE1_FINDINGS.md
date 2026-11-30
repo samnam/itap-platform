@@ -53,6 +53,15 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 45 | Medium | Uploads | Profile photo upload had no type check and company media checked only the uploader-chosen extension, so any content (incl. scripts, script-carrying SVG) could be stored and served from public storage. Checked: `store()` names files by detected type, so a PHP file is saved without a `.php` extension. Not code execution, but unsafe hosting. | Global `RejectExecutableUploads` middleware (name + detected content); real image checks; `public/.htaccess` refuses scripts under `/storage` and serves SVG with a no-script policy. | ✅ Fixed |
 | 46 | Low | Hosting | No `public/.htaccess` in the repo (Apache/cPanel needs it to route requests to Laravel). | Added, with the storage protections. | ✅ Fixed |
 | 47 | Low | Abuse limits | Public QR generator and the web account-deletion request had no rate limits; the deletion page echoed the email unescaped. | 30/min for QR, 3 per 10 min for deletion requests; escaped. | ✅ Fixed |
+| 48 | **Critical (live)** | Passwords | Employee imports, the add-employee form, super-admin employee creation and setup commands used fixed passwords (`12345678` / `123456789`). In the production data **414 accounts still use one: 386 employees, 17 individuals, 10 of 13 company accounts, 1 review account.** Emails are on public profiles, so these accounts can be signed into by anyone. | No default passwords anywhere (random; owners use "Forgot password"). **Run `php artisan itap:expire-default-passwords` on production** (see deployment notes). | ✅ Code fixed · ⚠️ Production action needed |
+| 49 | **Critical** | Employees | A company could add **any existing customer** as an employee by email (their account was silently converted), then set their password and email: full takeover of any account by any company admin. | Companies can't set employee passwords or change their email (422); employees manage their own login. | ✅ Fixed |
+| 50 | Medium | Employee import | Imported `department_id` wasn't checked against the importing company. | Only the company's own departments. | ✅ Fixed |
+
+## Production actions (outside the code)
+
+1. **Default passwords (finding 48):** after deploying, run `php artisan itap:expire-default-passwords --dry-run` (counts only), agree a time and tell companies their staff will need "Forgot password", then run `php artisan itap:expire-default-passwords`. Until then, those 414 accounts can be signed into with a known password.
+2. **Web shell:** see `docs/SECURITY_FINDINGS.md`.
+3. Settings to set on the server: `REVIEW_ACCOUNT_EMAIL`, `REVIEW_ACCOUNT_OTP` (store review), `ALLOW_DEMO_DATA=false`.
 
 ## Hosting implications (MilesWeb)
 

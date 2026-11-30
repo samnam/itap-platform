@@ -229,7 +229,8 @@ class EmployeeController extends Controller
                         'age'               => $request->age,
                         'bio'               => $request->bio,
                         'email'             => $request->email,
-                        'password'          => Hash::make($request->password ?? '123456789'),
+                        // No shared default: without a chosen password the employee sets one via "Forgot password".
+                        'password'          => Hash::make($request->password ?: \Illuminate\Support\Str::password(32)),
                         'phone_num'         => $request->phone_num,
                         'profile_url_slug'  => $customSlug,
                         'profile_image'     => $imagePath, 
@@ -485,9 +486,16 @@ class EmployeeController extends Controller
             'fName'            => ['sometimes', 'nullable', 'string', 'max:255'],
             'mName'            => ['sometimes', 'nullable', 'string', 'max:255'],
             'lName'            => ['sometimes', 'nullable', 'string', 'max:255'],
-            'email'            => ['sometimes', 'nullable', 'email', Rule::unique('users')->ignore($employee->user_id)],
+            // Email may be sent back unchanged by the edit form, but not changed by the company.
+            'email'            => ['sometimes', 'nullable', 'email', function ($attribute, $value, $fail) use ($employee) {
+                if ($value !== null && strcasecmp($value, (string) $employee->user->email) !== 0) {
+                    $fail('Employees change their own email address from their account.');
+                }
+            }],
             'phone_num'        => ['sometimes', 'nullable', 'string', 'max:20'],
-            'password'         => ['sometimes', 'nullable', 'string', 'min:8'],
+            // Companies can't set an employee's password or change their email: employees may be
+            // existing customer accounts, so that would hand the company their login.
+            'password'         => ['prohibited'],
             'profile_image'    => ['sometimes', 'nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:4096'],
             'position'         => ['sometimes', 'nullable', 'string', 'max:255'],
             'role'             => ['sometimes', 'nullable', 'string', 'max:50'],

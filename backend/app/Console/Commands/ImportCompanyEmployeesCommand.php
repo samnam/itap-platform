@@ -21,7 +21,7 @@ class ImportCompanyEmployeesCommand extends Command
     protected $signature = 'company:employees:import
         {company : Company name or slug}
         {file : Path to the Excel or CSV file}
-        {--default-password=12345678 : Password for newly created users without one in the sheet}
+        {--default-password= : Password for newly created users without one in the sheet}
         {--default-country-code=974 : ITU calling code without +; prepended to local 8-digit phone/WhatsApp numbers when absent}';
 
     protected $description = 'Import employees from an Excel/CSV sheet into a company, creating User, Employee, Card, and ProfileLink records.';
@@ -50,6 +50,7 @@ class ImportCompanyEmployeesCommand extends Command
     {
         $companyIdentifier = trim($this->argument('company'));
         $filePath          = trim($this->argument('file'));
+        // Without an explicit default, each new user gets a random password and resets it via "Forgot password".
         $defaultPassword   = $this->option('default-password');
 
         // Resolve file path relative to base path when not absolute
@@ -136,7 +137,7 @@ class ImportCompanyEmployeesCommand extends Command
         $age            = isset($row['age']) && $row['age'] !== '' ? (int) $row['age'] : null;
         $sex            = trim($row['sex'] ?? '');
         $position       = trim($row['position'] ?? 'Member') ?: 'Member';
-        $password       = trim($row['password'] ?? '') ?: $defaultPassword;
+        $password       = trim($row['password'] ?? '') ?: ($defaultPassword ?: \Illuminate\Support\Str::password(32));
         $departmentName = trim($this->firstRowString($row, ['department', 'departement']));
 
         [$fName, $lName] = $this->splitName($rawName);

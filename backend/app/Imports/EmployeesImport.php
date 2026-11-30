@@ -60,7 +60,8 @@ class EmployeesImport implements ToModel, WithHeadingRow, SkipsEmptyRows
                 'lName'             => $lName,
                 'email'             => $email,
                 'phone_num'         => $phone,
-                'password'          => Hash::make('12345678'), // Default password
+                // No shared default password: imported employees set theirs via "Forgot password".
+                'password'          => Hash::make(Str::password(32)),
                 'profile_url_slug'  => $slug,
                 'email_verified_at' => now(), // Auto verify for imported users
             ]);
@@ -80,7 +81,9 @@ class EmployeesImport implements ToModel, WithHeadingRow, SkipsEmptyRows
         return new Employee([
             'user_id'       => $user->id,
             'company_id'    => $this->companyId, // Automatic Company ID
-            'department_id' => isset($row['department_id']) ? $row['department_id'] : null, // Ensure ID is valid in Excel
+            // Only departments of this company.
+            'department_id' => isset($row['department_id']) && \App\Models\Department::where('id', $row['department_id'])->where('company_id', $this->companyId)->exists()
+                ? $row['department_id'] : null,
             'position'      => isset($row['position']) ? $row['position'] : 'Member',
             'status'        => 'active',
             'roles'         => 'employee',

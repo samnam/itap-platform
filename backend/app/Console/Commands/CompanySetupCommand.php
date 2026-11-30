@@ -15,10 +15,10 @@ class CompanySetupCommand extends Command
 {
     protected $signature = 'company:setup {email : Admin company email}
         {--company-name= : Company display name (default: derived from email)}
-        {--password= : Admin password (default: 12345678)}
+        {--password= : Admin password (default: a random one, printed at the end)}
         {--employees=0 : Number of employees to create}
         {--employee-emails= : Comma-separated employee emails (overrides count if provided)}
-        {--employee-password=123456789 : Default password for employees}';
+        {--employee-password= : Password for employees (default: random per run, printed at the end)}';
 
     protected $description = 'Create a company account with admin email and employees. Each employee gets a card.';
 
@@ -49,8 +49,9 @@ class CompanySetupCommand extends Command
             ? ucfirst(strtolower(trim($this->option('company-name'))))
             : $this->deriveCompanyNameFromEmail($email);
 
-        $password = $this->option('password') ?: '12345678';
-        $employeePassword = $this->option('employee-password');
+        // No well-known defaults: generate strong passwords when none are given (shown in the summary table).
+        $password = $this->option('password') ?: \Illuminate\Support\Str::password(16);
+        $employeePassword = $this->option('employee-password') ?: \Illuminate\Support\Str::password(16);
 
         $employeeEmails = $this->resolveEmployeeEmails($email);
         $employeeCount = count($employeeEmails);
@@ -98,6 +99,7 @@ class CompanySetupCommand extends Command
                     ['Slug', $result['company']->slug],
                     ['Email', $result['company']->email],
                     ['Password', $result['password']],
+                    ['Employee password', $employeePassword],
                 ]
             );
 
