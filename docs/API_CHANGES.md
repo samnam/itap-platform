@@ -4,6 +4,8 @@ Every change to request or response formats made during the refactor, so the Flu
 
 | Date | Endpoint | Change | Client action |
 |---|---|---|---|
+| 2026-11-30 | `PUT /api/company/profile/info` | Changing `email` or `password` needs `current_password` (**422** if missing/wrong) and the company account itself (**403** for admin employees). Other fields unchanged. | Dashboard: ask for the current password when changing them. |
+| 2026-11-30 | Image uploads using the `image` rule (company logos) | Laravel 12: SVG files are no longer accepted as images. | Upload PNG/JPG/WebP. |
 | 2026-11-30 | `GET /api/admin/cards` | Now a paginator in `data` (`data.data`, `data.total`, ...); `per_page` 1–100 (default 30). Was an empty object. | Read `data.data`. |
 | 2026-11-30 | `PUT /api/company/employees/{id}/status` | `role` (`admin`, `employee`, `manager`, `subscriber`) is now saved; other values **422**. | Send `role`. |
 | 2026-11-30 | `GET /api/company/analytics/activity` | Works (was 500). Numbers are no longer altered for the demo account. | None. |
