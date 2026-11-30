@@ -81,4 +81,16 @@ class CompanyAccessTest extends TestCase
         $this->actingAs($admin->user)->getJson('/api/company/employees')->assertOk();
         $this->actingAs($staff->user)->getJson('/api/company/employees')->assertForbidden();
     }
+
+    /** FIXED (finding #41): editing a location can't move it to another company. */
+    public function test_location_cannot_be_moved_to_another_company(): void
+    {
+        $mine = $this->makeCompany();
+        $other = $this->makeCompany();
+        $location = \App\Models\CompanyLocation::create(['company_id' => $mine->id, 'name' => 'HQ']);
+
+        $this->actingAs($mine)->putJson("/api/company/locations/{$location->id}", ['name' => 'HQ 2', 'company_id' => $other->id])->assertOk();
+
+        $this->assertSame([$mine->id, 'HQ 2'], [(int) $location->fresh()->company_id, $location->fresh()->name]);
+    }
 }

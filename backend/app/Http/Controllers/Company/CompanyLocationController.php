@@ -46,7 +46,7 @@ class CompanyLocationController extends Controller
     {
         $location = $this->currentCompany($request)->locations()->findOrFail($id);
 
-        $request->validate([
+        $validated = $request->validate([
             'name'            => 'sometimes|string|max:255',
             'is_headquarters' => 'boolean',
             'address'         => 'nullable|string',
@@ -62,7 +62,8 @@ class CompanyLocationController extends Controller
                 ->update(['is_headquarters' => false]);
         }
 
-        $location->update($request->all());
+        // Only validated fields: company_id must never come from the request.
+        $location->update($validated);
 
         return response()->json([
             'message' => 'Location updated successfully',
