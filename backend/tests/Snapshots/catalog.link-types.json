@@ -1,0 +1,20 @@
+{
+    "status": 200,
+    "body": {
+        "message": "Link types retrieved successfully",
+        "data": {
+            "social": [
+                {
+                    "id": "<int-id>",
+                    "category": "social",
+                    "display": "Instagram",
+                    "icon": "icons/ig.svg",
+                    "base_url": "https://instagram.com/",
+                    "created_at": "<datetime>",
+                    "updated_at": "<datetime>",
+                    "icon_url": "https://app.itap.qa/icons/ig.svg"
+                }
+            ]
+        }
+    }
+}

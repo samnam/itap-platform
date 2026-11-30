@@ -1,0 +1,30 @@
+{
+    "status": 200,
+    "body": {
+        "message": "Products retrieved successfully",
+        "data": [
+            {
+                "id": "<int-id>",
+                "name": "iTap NFC Card",
+                "slug": "itap-nfc-card",
+                "subtitle": "Best seller",
+                "description": "**Smart card**",
+                "compatibility": "All NFC phones",
+                "created_at": "<datetime>",
+                "updated_at": "<datetime>",
+                "variances": [
+                    {
+                        "id": "<int-id>",
+                        "product_id": "<int-id>",
+                        "price": 99,
+                        "images": [],
+                        "colors": "#000000",
+                        "qty": 25,
+                        "created_at": "<datetime>",
+                        "updated_at": "<datetime>"
+                    }
+                ]
+            }
+        ]
+    }
+}
