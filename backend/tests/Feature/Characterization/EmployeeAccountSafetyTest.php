@@ -80,4 +80,33 @@ class EmployeeAccountSafetyTest extends TestCase
         $this->assertTrue(Hash::check('Strong-Pass-2026', $fine->fresh()->password));
         $this->assertSame(0, $weak->tokens()->count());
     }
+
+    /** FIXED (finding #51): removing an employee who has their own account only unlinks them. */
+    public function test_removing_an_existing_customer_keeps_their_account(): void
+    {
+        $customer = $this->makeUser(['email' => 'customer@example.test']);
+        $personalCard = $this->makeCard($customer);
+        $company = $this->makeCompany();
+        $this->actingAs($company)->postJson('/api/company/employees', ['fName' => 'X', 'email' => 'customer@example.test', 'phone_num' => '+97450000001'])->assertCreated();
+        $employee = \App\Models\Employee::where('user_id', $customer->id)->sole();
+
+        $this->deleteJson("/api/company/employees/{$employee->id}")->assertOk();
+
+        $this->assertModelExists($customer);
+        $this->assertModelExists($personalCard);
+        $this->assertModelMissing($employee);
+        $this->assertSame('individual', $customer->fresh()->type);
+        $this->assertSame(0, \App\Models\Card::where('user_id', $customer->id)->where('company_id', $company->id)->count());
+    }
+
+    public function test_removing_a_company_created_employee_deletes_the_account(): void
+    {
+        $company = $this->makeCompany();
+        $this->actingAs($company)->postJson('/api/company/employees', ['fName' => 'New', 'email' => 'new@acme.test', 'phone_num' => '+97450000003'])->assertCreated();
+        $user = User::where('email', 'new@acme.test')->sole();
+
+        $this->deleteJson('/api/company/employees/'.\App\Models\Employee::where('user_id', $user->id)->value('id'))->assertOk();
+
+        $this->assertModelMissing($user);
+    }
 }

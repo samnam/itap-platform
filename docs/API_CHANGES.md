@@ -4,6 +4,7 @@ Every change to request or response formats made during the refactor, so the Flu
 
 | Date | Endpoint | Change | Client action |
 |---|---|---|---|
+| 2026-11-30 | `DELETE /api/company/employees/{id}` | If the person has their own account (cards outside the company), they're **unlinked** instead of deleted: message `"Employee removed from the company. Their personal account was kept."`. | Show the message. |
 | 2026-11-30 | `POST /api/company/employees`, `POST /api/company/employees/import` | New employees without a chosen password get a random one (was `123456789` / `12345678`). They sign in after using **Forgot password**. | Dashboard: tell admins to ask new staff to use "Forgot password"; stop showing any default password. |
 | 2026-11-30 | `PUT /api/company/employees/{id}/info` | `password` is no longer accepted (**422**). `email` may only be sent unchanged (**422** if different). | Remove the password field from the employee edit form; make email read-only. |
 | 2026-11-30 | Every upload endpoint | Script/executable files (by name or by detected content) are refused with **422** `{"message": "This file type is not allowed."}`. | None for normal images/videos/documents. |

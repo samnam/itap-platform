@@ -56,6 +56,7 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 48 | **Critical (live)** | Passwords | Employee imports, the add-employee form, super-admin employee creation and setup commands used fixed passwords (`12345678` / `123456789`). In the production data **414 accounts still use one: 386 employees, 17 individuals, 10 of 13 company accounts, 1 review account.** Emails are on public profiles, so these accounts can be signed into by anyone. | No default passwords anywhere (random; owners use "Forgot password"). **Run `php artisan itap:expire-default-passwords` on production** (see deployment notes). | ✅ Code fixed · ⚠️ Production action needed |
 | 49 | **Critical** | Employees | A company could add **any existing customer** as an employee by email (their account was silently converted), then set their password and email: full takeover of any account by any company admin. | Companies can't set employee passwords or change their email (422); employees manage their own login. | ✅ Fixed |
 | 50 | Medium | Employee import | Imported `department_id` wasn't checked against the importing company. | Only the company's own departments. | ✅ Fixed |
+| 51 | High | Employees | Removing an employee deleted their whole user account, so a company could add any customer by email and then wipe their account, cards and leads. | Accounts with their own cards are only unlinked (company cards removed, type back to individual); company-created accounts are deleted as before. | ✅ Fixed |
 
 ## Production actions (outside the code)
 

@@ -360,10 +360,36 @@ class EmployeeController extends Controller
         //   - Employee record (user_id cascade)
         //   - Visits, orders, OTP codes, social accounts, metadata,
         //     statistics, subscriptions, locations, etc.)
-        if ($user) {
-            $user->tokens()->delete();
-            $user->delete();
+        if (!$user) {
+            $employeeRecord->delete();
+
+            return response()->json(['message' => 'Employee permanently deleted']);
         }
+
+        // An account with cards outside this company (e.g. the personal card every self-registered
+        // customer has) belongs to that person: only unlink it. Deleting it would let a company wipe
+        // any customer's account after adding them by email.
+        $hasOwnCards = \App\Models\Card::withTrashed()->where('user_id', $user->id)
+            ->where(fn ($q) => $q->whereNull('company_id')->orWhere('company_id', '!=', $companyId))
+            ->exists();
+
+        if ($hasOwnCards) {
+            DB::transaction(function () use ($user, $employeeRecord, $companyId) {
+                \App\Models\Card::where('user_id', $user->id)->where('company_id', $companyId)->get()->each->forceDelete();
+                \App\Models\NfcInventory::where('user_id', $user->id)->where('company_id', $companyId)
+                    ->update(['user_id' => null, 'status' => 'IN_STOCK']);
+                $employeeRecord->delete();
+                if ($user->type === 'employee') {
+                    $user->update(['type' => 'individual']);
+                }
+            });
+
+            return response()->json(['message' => 'Employee removed from the company. Their personal account was kept.']);
+        }
+
+        // Company-created account (only this company's cards): delete it as before.
+        $user->tokens()->delete();
+        $user->delete();
 
         return response()->json(['message' => 'Employee permanently deleted']);
     }
