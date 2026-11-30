@@ -18,4 +18,4 @@ yarn-error.log
 /storage/logs
 /storage/
 storage/app/wallet_passes
-.cursor/
+.cursor/itap_dev
