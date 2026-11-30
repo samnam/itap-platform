@@ -21,7 +21,7 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 13 | Low | OTP | The email OTP code is written to the application log in plain text. | Stop logging codes. | ✅ Fixed |
 | 14 | Low | Analytics | Local/test visits are recorded as Egypt (hard-coded IP), and each visitor IP is looked up one by one with an outside service. | Skip private/local IPs; cache lookups for a day. | ✅ Fixed |
 | 15 | Low | API shape | `/cards/me` returns a list for individuals but a single object for companies; `/cards/primary` returns a list. | Unify in the API clean-up (log in `API_CHANGES.md`). | Planned (API clean-up) |
-| 16 | Low | Data | Nothing prevents two primary cards for one owner. | Enforce one primary per owner. | Planned (API clean-up) |
+| 16 | Low | Data | Nothing prevents two primary cards for one owner (2 accounts affected in the production snapshot, one with 6). | Making a card primary clears the owner's others. Existing duplicates: `itap:fix-duplicate-primary-cards` (see Production actions). | ✅ Fixed |
 | 17 | High | Password reset | Fixed code `999999` reset the review account's password (anyone could take it over); registering `test@itap.qa` deleted the existing review account. | No fixed code for resets; review shortcuts only when configured (`REVIEW_ACCOUNT_EMAIL`/`_OTP`). | ✅ Fixed |
 | 18 | High | OTP | Unlimited wrong-code attempts per account on verify and reset (6 digits, 15 min). | 5 wrong tries per account, then code cancelled + 429; route limits. | ✅ Fixed |
 | 19 | Medium | Password reset | `forgot-password` unthrottled (inbox flooding). | 5/min per IP. | ✅ Fixed |
@@ -75,6 +75,7 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 1. **Default passwords (finding 48):** after deploying, run `php artisan itap:expire-default-passwords --dry-run` (counts only), agree a time and tell companies their staff will need "Forgot password", then run `php artisan itap:expire-default-passwords`. Until then, those 414 accounts can be signed into with a known password.
 2. **Web shell:** see `docs/SECURITY_FINDINGS.md`.
 3. Settings to set on the server: `REVIEW_ACCOUNT_EMAIL`, `REVIEW_ACCOUNT_OTP` (store review), `ALLOW_DEMO_DATA=false`, `AI_ANIMATIONS_PER_DAY` (default 3), `CORS_ALLOWED_ORIGINS` (add the staging dashboard domain on staging).
+- Run `php artisan itap:fix-duplicate-primary-cards --dry-run`, check the list with the app developer (it decides which card an NFC tap opens), then run it without `--dry-run`. Snapshot: 6 cards on 2 accounts.
 
 ## Hosting implications (MilesWeb)
 
