@@ -60,6 +60,7 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 52 | Medium | Company NFC | Issuing an employee card accepted any in-stock tag (iTap's unsold stock or another company's tags); assigning accepted any user and blacklisted tags. | Only the company's own tags, only its employees, never blacklisted/lost/suspended tags. | ✅ Fixed |
 | 53 | High | AI costs | Paid AI video generation (billed per second) had no limits: unlimited requests per user, several at once per card. Image-reading AI calls were unthrottled. | One animation in progress per card (409); `AI_ANIMATIONS_PER_DAY` per user (default 3, 429); image reading 20/hour per user. | ✅ Fixed |
 | 54 | Medium | Company secrets | Every employee's `GET /api/user` included the company's Google Business API key and lead-email unsubscribe token (via company settings). | Hidden from all responses; settings show `google_business_api_key_set`; saving without the key keeps it. | ✅ Fixed |
+| 55 | Low | Wallet passes | The `.p12` certificate password was passed on the OpenSSL command line (visible in process lists). | Passed via an environment variable (`-passin env:`). | ✅ Fixed |
 
 ## Production actions (outside the code)
 
@@ -73,6 +74,9 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 - **Scheduler runs every 30 seconds** (`analytics:process`), plus hourly/15-minute lead summaries. cPanel cron runs at most every minute; Laravel can cover the 30-second step within one cron run.
 - **PHP 8.4** required by the locked dependencies.
 - **MariaDB:** the production export loads cleanly into MariaDB 10.11 (the usual cPanel database).
+- **Wallet passes** need the `openssl` command-line tool and PHP `proc_open` (some shared hosts disable it), plus the Apple certificates stored outside the web root.
+- **AI video** runs as a queued job (`queue:work --timeout=660`): needs a long-running worker, or cron-driven `queue:work --stop-when-empty`.
+- **Apache:** `public/.htaccess` is now in the repo (needed on cPanel); point the domain's document root at `backend/public`.
 
 ## Coverage so far
 

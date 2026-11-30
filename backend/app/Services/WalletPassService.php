@@ -205,7 +205,8 @@ class WalletPassService
     protected function extractPemFromP12(string $p12Path, string $password): array
     {
         $logData = [];
-        $passArg = 'pass:' . $password;
+        // Pass the password via an environment variable, not the command line (visible in process lists).
+        $passArg = 'env:ITAP_WALLET_P12_PASSWORD';
 
         $certPath = tempnam(sys_get_temp_dir(), 'pass-cert-');
         $keyPath = tempnam(sys_get_temp_dir(), 'pass-key-');
@@ -246,7 +247,7 @@ class WalletPassService
         ];
 
         foreach ($commands as $type => $command) {
-            $process = new Process($command['args']);
+            $process = new Process($command['args'], null, ['ITAP_WALLET_P12_PASSWORD' => $password]);
             $process->run();
 
             $logData[$type] = [
