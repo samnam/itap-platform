@@ -67,7 +67,7 @@ use App\Http\Controllers\Auth\ReviewAuthController;
 // ==========================
 Route::match(['get', 'post'], '/qr/{url}', fn () => response(''))
     ->where('url', '.*')
-    ->middleware('qr.proxy');
+    ->middleware(['throttle:30,1', 'qr.proxy']);
 // --- Registration ---
 Route::post('/in.register', [RegisteredUserController::class, 'storeIn'])->name('registerIn');
 // Route::post('/co.register', [CompanyRegisterController::class, 'register'])->name('registerCo');

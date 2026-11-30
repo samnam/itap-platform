@@ -39,7 +39,7 @@ Route::get('/account/delete', function()
     </div>';
 });
 
-Route::post('/account/request-deletion', [AccountDeletionController::class, 'requestDeletion'])->name('account.delete.request');
+Route::post('/account/request-deletion', [AccountDeletionController::class, 'requestDeletion'])->middleware('throttle:3,10')->name('account.delete.request');
 Route::get('/account/confirm-deletion/{id}', [AccountDeletionController::class, 'confirmDeletion'])->name('account.delete.confirm');
 
 Route::get('/newsletter/unsubscribe/{token}', [\App\Http\Controllers\NewsletterUnsubscribeController::class, 'show'])->name('newsletter.unsubscribe');

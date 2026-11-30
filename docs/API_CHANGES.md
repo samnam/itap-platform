@@ -4,6 +4,9 @@ Every change to request or response formats made during the refactor, so the Flu
 
 | Date | Endpoint | Change | Client action |
 |---|---|---|---|
+| 2026-11-30 | Every upload endpoint | Script/executable files (by name or by detected content) are refused with **422** `{"message": "This file type is not allowed."}`. | None for normal images/videos/documents. |
+| 2026-11-30 | `PUT /api/profile/info` | `profile_image` must be a real image file (jpeg, png, webp, gif, max 2 MB). A text value in `profile_image` is ignored (it used to overwrite the image path). | Send the image as a file; don't send the URL back. |
+| 2026-11-30 | `GET/POST /api/qr/{url}` | Limited to 30 requests/min per IP. | None. |
 | 2026-11-30 | All responses with a user object (login, `/api/user`, admin lists) | `fcm_token` is no longer included. | Keep sending it via `POST /api/profile/fcm-token`; don't read it back. |
 | 2026-11-30 | `POST /api/admin/leads/random`, `/api/admin/analytics/fake`, `/api/admin/nfc-tags/fake-claimed` | **403** `{"message": "Demo data tools are disabled on this server."}` unless `ALLOW_DEMO_DATA=true`. | Hide these buttons in production. |
 | 2026-11-30 | `POST /api/admin/users/bulk-delete` | Super admin accounts are skipped and listed as failures; max 500 ids. | None. |

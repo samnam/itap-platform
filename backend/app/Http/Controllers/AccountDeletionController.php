@@ -34,7 +34,7 @@ class AccountDeletionController extends Controller
             'email' => 'required|email',
         ]);
 
-        $email = $request->email;
+        $email = e($request->email); // shown in the HTML below
 
         // Search in both User and Company tables
         $account = User::where('email', $email)->first() ?? Company::where('email', $email)->first();

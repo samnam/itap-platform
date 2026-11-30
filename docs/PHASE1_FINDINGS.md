@@ -50,6 +50,9 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 42 | Medium | Super admin | Bulk delete could remove other super admins or yourself. | Super admins skipped (reported as failures); max 500 ids. | ✅ Fixed |
 | 43 | Medium | Super admin | Fake-data generators (`leads/random`, `analytics/fake`, `nfc-tags/fake-claimed`) live in production write made-up data into real accounts (FAKE-batch tags exist in the data). | Off unless `ALLOW_DEMO_DATA=true`. Existing fake rows: clean up during migration. | ✅ Fixed |
 | 44 | Medium | Privacy | Users' push tokens (`fcm_token`) were returned in admin lists, login and profile responses. | Hidden from all responses. | ✅ Fixed |
+| 45 | Medium | Uploads | Profile photo upload had no type check and company media checked only the uploader-chosen extension, so any content (incl. scripts, script-carrying SVG) could be stored and served from public storage. Checked: `store()` names files by detected type, so a PHP file is saved without a `.php` extension. Not code execution, but unsafe hosting. | Global `RejectExecutableUploads` middleware (name + detected content); real image checks; `public/.htaccess` refuses scripts under `/storage` and serves SVG with a no-script policy. | ✅ Fixed |
+| 46 | Low | Hosting | No `public/.htaccess` in the repo (Apache/cPanel needs it to route requests to Laravel). | Added, with the storage protections. | ✅ Fixed |
+| 47 | Low | Abuse limits | Public QR generator and the web account-deletion request had no rate limits; the deletion page echoed the email unescaped. | 30/min for QR, 3 per 10 min for deletion requests; escaped. | ✅ Fixed |
 
 ## Hosting implications (MilesWeb)
 

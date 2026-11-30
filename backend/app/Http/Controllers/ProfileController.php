@@ -241,7 +241,8 @@ class ProfileController extends Controller
             'position'         => ['sometimes', 'nullable', 'string', 'max:255'],
             'bio'              => ['sometimes', 'nullable', 'string', 'max:1000'],
             'profile_language' => ['sometimes', 'nullable', 'string', 'max:10'],
-            'profile_image'    => ['sometimes', 'nullable', 'max:2048'], 
+            // A file must be a real image; any non-file value (e.g. the current URL echoed back) is ignored below.
+            'profile_image'    => $request->hasFile('profile_image') ? ['image', 'mimes:jpeg,jpg,png,webp,gif', 'max:2048'] : ['sometimes', 'nullable'],
             'password'         => ['sometimes', 'string', 'min:8'],
             'current_password' => ['required_with:password', 'string'],
             'sex'              => ['sometimes', 'nullable', 'string'],
@@ -253,6 +254,9 @@ class ProfileController extends Controller
         if ($request->hasFile('profile_image')) {
             $path = $request->file('profile_image')->store('avatars', 'public');
             $validated['profile_image'] = $path;
+        }
+        else {
+            unset($validated['profile_image']);
         }
 
         // 3. Password Verification Logic

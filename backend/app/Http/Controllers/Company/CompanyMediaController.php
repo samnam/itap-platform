@@ -52,6 +52,10 @@ class CompanyMediaController extends Controller
                     if ($type === 'photo') {
                         // زودنا webp و jfif و svg
                         $allowed = ['png', 'jpg', 'jpeg', 'jfif', 'webp', 'svg'];
+                        // The extension above is the uploader's choice; also check the actual content.
+                        if (!str_starts_with((string) $value->getMimeType(), 'image/')) {
+                            $fail('Invalid image file.');
+                        }
                         
                         if ($size > 5120) $fail('Image size must not exceed 5MB.');
                         if (!in_array($extension, $allowed)) {
