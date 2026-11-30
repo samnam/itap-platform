@@ -1,0 +1,32 @@
+{
+    "status": 200,
+    "body": {
+        "message": "Login successful",
+        "account_type": "individual",
+        "data": {
+            "id": "<int-id>",
+            "type": "individual",
+            "fName": "Test",
+            "mName": null,
+            "lName": "User1",
+            "email": "sam@example.test",
+            "email_verified_at": "<datetime>",
+            "phone_num": "+97450000000",
+            "sex": null,
+            "age": null,
+            "profile_url_slug": "test-user-1",
+            "profile_image": null,
+            "profile_video": null,
+            "profile_animation": null,
+            "bio": null,
+            "profile_language": null,
+            "email_signature": null,
+            "company_name": null,
+            "position": null,
+            "fcm_token": null,
+            "created_at": "<datetime>",
+            "updated_at": "<datetime>"
+        },
+        "token": "<token>"
+    }
+}

@@ -1,0 +1,27 @@
+{
+    "status": 200,
+    "body": {
+        "message": "Login successful",
+        "account_type": "company",
+        "data": {
+            "id": "<int-id>",
+            "name": "Company 1",
+            "email": "hello@acme.test",
+            "email_verified_at": null,
+            "industry": "IT",
+            "phone_num": "+97444000000",
+            "address": "Doha",
+            "description": "A test company",
+            "website": "https://example.test",
+            "employees_size": "10 - 50",
+            "main_reason": null,
+            "booked_date": null,
+            "logo": null,
+            "slug": "company-1",
+            "created_at": "<datetime>",
+            "updated_at": "<datetime>",
+            "logo_url": null
+        },
+        "token": "<token>"
+    }
+}
