@@ -1,0 +1,17 @@
+{
+    "status": 422,
+    "body": {
+        "message": "The name field is required. (and 2 more errors)",
+        "errors": {
+            "name": [
+                "The name field is required."
+            ],
+            "email": [
+                "The email field must be a valid email address."
+            ],
+            "latitude": [
+                "The latitude field must be between -90 and 90."
+            ]
+        }
+    }
+}

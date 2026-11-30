@@ -1,0 +1,6 @@
+{
+    "status": 404,
+    "body": {
+        "message": "Link not found or does not belong to this card"
+    }
+}

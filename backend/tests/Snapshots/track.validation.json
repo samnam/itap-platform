@@ -1,0 +1,11 @@
+{
+    "status": 422,
+    "body": {
+        "message": "The selected type is invalid.",
+        "errors": {
+            "type": [
+                "The selected type is invalid."
+            ]
+        }
+    }
+}
