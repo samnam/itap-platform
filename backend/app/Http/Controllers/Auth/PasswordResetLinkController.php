@@ -37,7 +37,7 @@ class PasswordResetLinkController extends Controller
         }
 
         // 2. 🔥 توليد الكود وحفظه في الداتا بيز
-        $code = rand(100000, 999999);
+        $code = random_int(100000, 999999);
 
         // تحديد هوية المستخدم لحفظها في الجدول
         $userId = ($account instanceof User) ? $account->id : null;

@@ -124,7 +124,7 @@ class User extends Authenticatable implements MustVerifyEmail{
 
     public function sendEmailVerificationNotification()
     {
-        $code = rand(100000, 999999);
+        $code = random_int(100000, 999999);
         OtpCode::where('user_id', $this->id)
             ->where('type', 'email_verification')
             ->delete();

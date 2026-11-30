@@ -103,9 +103,9 @@ class RegistrationAndOtpTest extends TestCase
         $this->assertMatchesSnapshot($this->postJson('/api/reset-password', ['email' => 'sam@example.test', 'otp' => $code, 'password' => 'NewSecret123!', 'password_confirmation' => 'NewSecret123!']), 'reset.done');
         $this->postJson('/api/login', ['email' => 'sam@example.test', 'password' => 'NewSecret123!'])->assertOk();
 
-        // KNOWN ISSUE: sessions from before the reset still work.
+        // FIXED (finding #20): a reset signs out every session from before it.
         $this->app['auth']->forgetGuards();
-        $this->withToken($oldToken)->getJson('/api/user')->assertOk();
+        $this->withToken($oldToken)->getJson('/api/user')->assertUnauthorized();
     }
 
     public function test_unknown_email_on_reset_and_resend(): void
@@ -114,30 +114,52 @@ class RegistrationAndOtpTest extends TestCase
         $this->assertMatchesSnapshot($this->postJson('/api/resend-otp', ['email' => 'nobody@example.test']), 'otp.resend-unknown');
     }
 
-    /** KNOWN ISSUE: the hard-coded 999999 code resets the review account's password: anyone can take it over. */
-    public function test_magic_code_resets_review_account_password(): void
+    /** FIXED (finding #17): no fixed code can reset a password, even for the configured review account. */
+    public function test_review_code_never_resets_a_password(): void
     {
-        $this->makeUser(['email' => 'test@itap.qa']);
+        config(['itap.review_account.email' => 'test@itap.qa', 'itap.review_account.otp' => '999999']);
+        $user = $this->makeUser(['email' => 'test@itap.qa']);
 
-        $this->postJson('/api/reset-password', ['email' => 'test@itap.qa', 'otp' => '999999', 'password' => 'Hijacked123!', 'password_confirmation' => 'Hijacked123!'])->assertOk();
+        $this->postJson('/api/reset-password', ['email' => 'test@itap.qa', 'otp' => '999999', 'password' => 'Hijacked123!', 'password_confirmation' => 'Hijacked123!'])->assertStatus(400);
+        $this->postJson('/api/login', ['email' => 'test@itap.qa', 'password' => 'password123'])->assertOk();
     }
 
-    /** KNOWN ISSUE: wrong codes can be tried without a per-account limit. */
-    public function test_reset_code_guessing_is_not_limited_per_account(): void
+    /** The review shortcut for email verification only works when configured on the server. */
+    public function test_review_verification_code_requires_configuration(): void
     {
-        $this->makeUser(['email' => 'sam@example.test']);
+        $this->register(['email' => 'test@itap.qa']);
+        $this->postJson('/api/verify-otp', ['email' => 'test@itap.qa', 'otp' => '999999'])->assertStatus(400);
+
+        config(['itap.review_account.email' => 'test@itap.qa', 'itap.review_account.otp' => '999999']);
+        $this->postJson('/api/verify-otp', ['email' => 'test@itap.qa', 'otp' => '999999'])->assertOk();
+        $this->postJson('/api/verify-otp', ['email' => 'test@itap.qa', 'otp' => '999999', 'purpose' => 'reset_password'])->assertStatus(400);
+    }
+
+    /** FIXED (finding #18): after 5 wrong codes the code is cancelled and further tries get 429. */
+    public function test_reset_code_guessing_is_limited_per_account(): void
+    {
+        $user = $this->makeUser(['email' => 'sam@example.test']);
         $this->postJson('/api/forgot-password', ['email' => 'sam@example.test']);
+        $code = $this->sentCode($user, ResetPasswordWithOtp::class);
+        $wrong = $code === '000000' ? '111111' : '000000';
+        $attempt = fn ($otp) => $this->postJson('/api/reset-password', ['email' => 'sam@example.test', 'otp' => $otp, 'password' => 'Guess123!', 'password_confirmation' => 'Guess123!']);
 
-        for ($i = 0; $i < 20; $i++) {
-            $this->postJson('/api/reset-password', ['email' => 'sam@example.test', 'otp' => sprintf('%06d', $i), 'password' => 'Guess123!', 'password_confirmation' => 'Guess123!'])->assertStatus(400);
+        for ($i = 0; $i < 5; $i++) {
+            $attempt($wrong)->assertStatus(400);
         }
+        $this->assertMatchesSnapshot($attempt($code), 'reset.locked');
+        $this->assertSame(0, OtpCode::where('type', 'reset_password')->count());
     }
 
-    /** KNOWN ISSUE: registering test@itap.qa deletes the existing review account. */
-    public function test_registering_review_email_deletes_existing_account(): void
+    /** FIXED (finding #17): registering the review email only replaces that account when configured. */
+    public function test_review_account_replacement_requires_configuration(): void
     {
         $old = $this->makeUser(['email' => 'test@itap.qa', 'email_verified_at' => '2026-01-01 00:00:00']);
 
+        $this->register(['email' => 'test@itap.qa'])->assertUnprocessable();
+        $this->assertModelExists($old);
+
+        config(['itap.review_account.email' => 'test@itap.qa', 'itap.review_account.otp' => '999999']);
         $this->register(['email' => 'test@itap.qa'])->assertCreated();
         $this->assertModelMissing($old);
     }

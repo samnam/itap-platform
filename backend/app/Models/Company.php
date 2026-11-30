@@ -88,7 +88,7 @@ class Company extends Authenticatable implements MustVerifyEmail{
 
     public function sendEmailVerificationNotification()
     {
-        $code = rand(100000, 999999);
+        $code = random_int(100000, 999999);
 
         OtpCode::updateOrCreate(
             ['company_id' => $this->id, 'type' => 'email_verification'],

@@ -22,6 +22,13 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 14 | Low | Analytics | Local/test visits are recorded as Egypt (hard-coded IP), and each visitor IP is looked up one by one with an outside service. | Skip private/local IPs; cache lookups for a day. | ✅ Fixed |
 | 15 | Low | API shape | `/cards/me` returns a list for individuals but a single object for companies; `/cards/primary` returns a list. | Unify in the API clean-up (log in `API_CHANGES.md`). | Planned (API clean-up) |
 | 16 | Low | Data | Nothing prevents two primary cards for one owner. | Enforce one primary per owner. | Planned (API clean-up) |
+| 17 | High | Password reset | Fixed code `999999` reset the review account's password (anyone could take it over); registering `test@itap.qa` deleted the existing review account. | No fixed code for resets; review shortcuts only when configured (`REVIEW_ACCOUNT_EMAIL`/`_OTP`). | ✅ Fixed |
+| 18 | High | OTP | Unlimited wrong-code attempts per account on verify and reset (6 digits, 15 min). | 5 wrong tries per account, then code cancelled + 429; route limits. | ✅ Fixed |
+| 19 | Medium | Password reset | `forgot-password` unthrottled (inbox flooding). | 5/min per IP. | ✅ Fixed |
+| 20 | Medium | Password reset | Existing sessions stay signed in after a reset. | Revoke all tokens on reset. | ✅ Fixed |
+| 21 | Medium | Registration | Re-registering an **unverified** email replaces its password and returns a login token (account squatting/takeover before verification). | Don't overwrite; resend code instead. Needs the live app's sign-up flow confirmed first. | ⏳ Waiting on app developer |
+| 22 | Low | Registration | Response says "New verification code sent" but none is sent; registration itself sends no code (the app must call `/resend-otp`). | Confirm app flow, then align. | ⏳ Waiting on app developer |
+| 23 | Low | OTP | Codes generated with `rand()` (not cryptographically secure). | `random_int()`. | ✅ Fixed |
 
 ## Hosting implications (MilesWeb)
 
@@ -39,7 +46,8 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | Lead form and interaction tracking | ✅ |
 | Analytics buffer job | ✅ |
 | Card management, claim, delete | ✅ |
-| Registration, OTP, Google/Apple sign-in, password reset | next |
+| Registration, OTP, password reset | ✅ |
+| Google/Apple sign-in | reviewed (safe linking by provider); tests next |
 | Profile links, leads dashboard, profile and notifications | to do |
 | Company dashboard | to do |
 | Super admin, orders, products | to do |

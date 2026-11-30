@@ -74,12 +74,12 @@ Route::post('/in.register', [RegisteredUserController::class, 'storeIn'])->name(
 
 // --- Authentication ---
 Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login');
-Route::post('/verify-otp', VerifyOtpController::class);
+Route::post('/verify-otp', VerifyOtpController::class)->middleware('throttle:10,1');
 Route::post('/resend-otp', ResendOtpController::class)->middleware('throttle:5,1');
 
 // --- Password Reset ---
-Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
-Route::post('/reset-password', [NewPasswordController::class, 'store'])->middleware('guest')->name('password.store');
+Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:5,1')->name('password.email');
+Route::post('/reset-password', [NewPasswordController::class, 'store'])->middleware(['guest', 'throttle:10,1'])->name('password.store');
 
 // --- Social Login
 Route::post('/auth/google/auto', [SocialAuthController::class, 'auto']);

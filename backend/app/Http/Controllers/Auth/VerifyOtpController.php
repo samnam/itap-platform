@@ -12,7 +12,7 @@ use App\Traits\IssuesCards;
 
 class VerifyOtpController extends Controller
 {
-    use IssuesCards;
+    use IssuesCards, \App\Traits\LimitsOtpAttempts;
 
     public function __invoke(Request $request)
     {
@@ -47,20 +47,26 @@ class VerifyOtpController extends Controller
 
         $purpose = $request->purpose ?? 'email_verification';
 
-        // =========================================================
-        // Magic OTP Logic (Test Account Backdoor)
-        // =========================================================
-        $isTestAccount = ($account->email === 'test@itap.qa' && $request->otp == '999999');
+        // Store-review account: fixed code for email verification only (config/itap.php).
+        $isTestAccount = $purpose === 'email_verification'
+            && \App\Support\ReviewAccount::acceptsVerificationCode($account->email, $request->otp);
         $otpRecord = null;
 
         if (! $isTestAccount) {
+            $throttleKey = $this->otpThrottleKey($columnName, $account->id, $purpose);
+            if ($locked = $this->otpLockedOut($throttleKey)) {
+                return $locked;
+            }
+
             // Normal Flow: Verify OTP existence and expiration
             $otpRecord = OtpCode::where($columnName, $account->id)
                                 ->where('otp_code', $request->otp)
-                                ->where('type', $purpose) 
+                                ->where('type', $purpose)
                                 ->first();
 
             if (!$otpRecord) {
+                $this->recordWrongOtp($throttleKey, $columnName, $account->id, $purpose);
+
                 return response()->json(['message' => 'Invalid verification code.'], 400);
             }
 
@@ -68,7 +74,6 @@ class VerifyOtpController extends Controller
                 return response()->json(['message' => 'Verification code has expired.'], 400);
             }
         }
-        // =========================================================
 
         // Handle Password Reset
         if ($purpose === 'reset_password') {
@@ -102,9 +107,10 @@ class VerifyOtpController extends Controller
                 }
 
             } catch (\Exception $e) {
+                \Log::error('Company card creation after verification failed: '.$e->getMessage());
+
                 return response()->json([
                     'message' => 'Email verified, but company card creation failed.',
-                    'error'   => $e->getMessage()
                 ], 200);
             }
         }

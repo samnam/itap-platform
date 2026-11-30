@@ -44,8 +44,8 @@ class CompanyRegisterController extends Controller
         }
 
         // Please dont Remove (Google store Testing account)
-        if ($request->email === 'test@itap.qa') { 
-            Company::where('email', 'test@itap.qa')->delete();
+        if (\App\Support\ReviewAccount::is($request->email)) {
+            Company::where('email', $request->email)->delete();
         }
         
         // 3. Check Existing Company

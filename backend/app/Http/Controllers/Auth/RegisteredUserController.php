@@ -34,9 +34,9 @@ class RegisteredUserController extends Controller
         $formattedMName = $request->mName ? ucfirst(strtolower(trim($request->mName))) : null;
         $formattedLName = ucfirst(strtolower(trim($request->lName)));
 
-        // Please dont Remove (Google store Testing account)
-        if ($request->email === 'test@itap.qa') { 
-            Company::where('email', 'test@itap.qa')->delete();
+        // Store-review account is recreated on each review registration (config/itap.php).
+        if (\App\Support\ReviewAccount::is($request->email)) {
+            Company::where('email', $request->email)->delete();
         }
         
         // 3. Check if Email exists as a Company
@@ -49,9 +49,9 @@ class RegisteredUserController extends Controller
             ], 422);
         }
 
-        // Please dont Remove (Google store Testing account)
-        if ($request->email === 'test@itap.qa') { 
-            User::where('email', 'test@itap.qa')->delete();
+        // Store-review account is recreated on each review registration (config/itap.php).
+        if (\App\Support\ReviewAccount::is($request->email)) {
+            User::where('email', $request->email)->delete();
         }
 
         // 4. Check if User exists

@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
 
 class NewPasswordController extends Controller
 {
+    use \App\Traits\LimitsOtpAttempts;
+
     /**
      * Handle an incoming new password request.
      */
@@ -39,24 +41,25 @@ class NewPasswordController extends Controller
             return response()->json(['message' => 'User not found.'], 404);
         }
 
-        // Test Account Logic
-        $isTestAccount = ($account->email === 'test@itap.qa' && $request->otp == '999999');
-        $otpRecord = null;
+        // No fixed/test codes here: a password reset always needs the code that was emailed.
+        $throttleKey = $this->otpThrottleKey($columnName, $account->id, 'reset_password');
+        if ($locked = $this->otpLockedOut($throttleKey)) {
+            return $locked;
+        }
 
-        if (! $isTestAccount) {
-            // Verify OTP existence and expiration
-            $otpRecord = OtpCode::where($columnName, $account->id)
-                                ->where('otp_code', $request->otp)
-                                ->where('type', 'reset_password')
-                                ->first();
+        $otpRecord = OtpCode::where($columnName, $account->id)
+                            ->where('otp_code', $request->otp)
+                            ->where('type', 'reset_password')
+                            ->first();
 
-            if (!$otpRecord) {
-                return response()->json(['message' => 'Invalid OTP code.'], 400);
-            }
+        if (!$otpRecord) {
+            $this->recordWrongOtp($throttleKey, $columnName, $account->id, 'reset_password');
 
-            if ($otpRecord->expires_at < now()) {
-                return response()->json(['message' => 'OTP code has expired.'], 400);
-            }
+            return response()->json(['message' => 'Invalid OTP code.'], 400);
+        }
+
+        if ($otpRecord->expires_at < now()) {
+            return response()->json(['message' => 'OTP code has expired.'], 400);
         }
 
         // Update password
@@ -65,10 +68,10 @@ class NewPasswordController extends Controller
             'remember_token' => Str::random(60),
         ])->save();
 
-        // Delete consumed OTP
-        if ($otpRecord) {
-            $otpRecord->delete();
-        }
+        // Delete consumed OTP and sign out every existing session (a reset often means the
+        // account may be compromised).
+        $otpRecord->delete();
+        $account->tokens()->delete();
 
         return response()->json(['message' => 'Password has been reset successfully.']);
     }
