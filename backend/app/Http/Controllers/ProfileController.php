@@ -310,7 +310,7 @@ class ProfileController extends Controller
             $cleanPhone = preg_replace('/\D/', '', $phone);
             $lastFiveDigits = (strlen($cleanPhone) >= 5) ? substr($cleanPhone, -5) : rand(10000, 99999);
             
-            $newSlug = $firstName . ($middleName ?? '') . $lastName . '-' . $lastFiveDigits;
+            $newSlug = \App\Support\ProfileSlug::base($firstName, $middleName, $lastName) . '-' . $lastFiveDigits;
 
             // Check Uniqueness (Exclude current user ID)
             if (User::where('profile_url_slug', $newSlug)->where('id', '!=', $user->id)->exists()) {

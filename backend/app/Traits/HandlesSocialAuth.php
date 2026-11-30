@@ -146,7 +146,7 @@ trait HandlesSocialAuth
             $lName = isset($nameParts[2]) ? ucfirst(strtolower(trim($nameParts[2]))) : (isset($nameParts[1]) ? ucfirst(strtolower(trim($nameParts[1]))) : null);
 
             // Ensure slug uniqueness with random suffix since phone is not available
-            $baseSlug = preg_replace('/\s+/', '', $fName . ($mName ?? '') . ($lName ?? ''));
+            $baseSlug = \App\Support\ProfileSlug::base($fName, $mName, $lName);
             $baseSlug = $baseSlug ?: 'user';
             $customSlug = $baseSlug . '-' . Str::random(6);
             while (\App\Models\User::where('profile_url_slug', $customSlug)->exists()) {

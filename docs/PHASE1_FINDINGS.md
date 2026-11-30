@@ -61,6 +61,7 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 53 | High | AI costs | Paid AI video generation (billed per second) had no limits: unlimited requests per user, several at once per card. Image-reading AI calls were unthrottled. | One animation in progress per card (409); `AI_ANIMATIONS_PER_DAY` per user (default 3, 429); image reading 20/hour per user. | ✅ Fixed |
 | 54 | Medium | Company secrets | Every employee's `GET /api/user` included the company's Google Business API key and lead-email unsubscribe token (via company settings). | Hidden from all responses; settings show `google_business_api_key_set`; saving without the key keeps it. | ✅ Fixed |
 | 55 | Low | Wallet passes | The `.p12` certificate password was passed on the OpenSSL command line (visible in process lists). | Passed via an environment variable (`-passin env:`). | ✅ Fixed |
+| 56 | High | Public pages (XSS) | Profile slugs were built from raw names, and the NFC landing page wrote the redirect URL (containing the slug) into JavaScript unescaped: a name like `Eve";alert(1);//` ran script for everyone tapping that card. No current slug contains such characters (3 contain spaces). | Landing page uses JSON escaping; new slugs (registration, profile edit, social sign-up) keep only letters and digits (Arabic included). Existing slugs unchanged. | ✅ Fixed |
 
 ## Production actions (outside the code)
 

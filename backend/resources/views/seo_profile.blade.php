@@ -29,7 +29,7 @@
         // This URL points to the Frontend Domain (admin.itap.qa).
         // The '??' operator provides a fallback to the standard profile slug if the variable is missing.
         
-        var targetUrl = "{!! $redirectUrl ?? 'https://admin.itap.qa/' . $user->profile_url_slug !!}";
+        var targetUrl = @json($redirectUrl ?? 'https://admin.itap.qa/' . $user->profile_url_slug, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
         
         // Execute redirection immediately
         window.location.href = targetUrl;

@@ -93,7 +93,7 @@ class RegisteredUserController extends Controller
         $lastFiveDigits = (strlen($cleanPhone) >= 5) ? substr($cleanPhone, -5) : rand(10000, 99999);
 
         // Create Slug
-        $customSlug = $formattedFName . ($formattedMName ?? '') . $formattedLName . '-' . $lastFiveDigits;
+        $customSlug = \App\Support\ProfileSlug::base($formattedFName, $formattedMName, $formattedLName) . '-' . $lastFiveDigits;
 
         // Unique Check Loop
         if (User::where('profile_url_slug', $customSlug)->exists()) {
