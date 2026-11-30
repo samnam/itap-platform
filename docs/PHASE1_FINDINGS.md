@@ -45,6 +45,7 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 37 | Medium | Orders | Customers could change the quantity of shipped/completed orders (creating cards with no payment) and cancel shipped orders (restoring stock that had left). | Changes only while pending; cancel only pending/processing (409 otherwise). | ✅ Fixed |
 | 38 | High | Orders | **Guest checkout always failed** for people without an account (`orders.user_id` NOT NULL). Deleting an account also deleted its orders. | Migration: `user_id` nullable, `ON DELETE SET NULL`. | ✅ Fixed |
 | 39 | Medium | Orders | Internal errors sent to customers; cancelling someone else's order gave 500 with the raw error. | Generic messages, 404. | ✅ Fixed |
+| 40 | **Critical** | Super admin | `CheckSuperAdmin` used `! $user->type == 'super_admin'` (negates the type, then compares), so **every signed-in individual user passed as super admin**: list/delete all users, edit orders and products, push notifications to everyone, create fake data. | Exact check: a `User` with `type === 'super_admin'`. | ✅ Fixed |
 
 ## Hosting implications (MilesWeb)
 
