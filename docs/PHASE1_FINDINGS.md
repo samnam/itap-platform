@@ -47,6 +47,9 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 39 | Medium | Orders | Internal errors sent to customers; cancelling someone else's order gave 500 with the raw error. | Generic messages, 404. | ✅ Fixed |
 | 40 | **Critical** | Super admin | `CheckSuperAdmin` used `! $user->type == 'super_admin'` (negates the type, then compares), so **every signed-in individual user passed as super admin**: list/delete all users, edit orders and products, push notifications to everyone, create fake data. | Exact check: a `User` with `type === 'super_admin'`. | ✅ Fixed |
 | 41 | Medium | Company locations | Location update saved the raw request, and `company_id` is fillable: a company could move its location onto another company's page. | Save validated fields only. | ✅ Fixed |
+| 42 | Medium | Super admin | Bulk delete could remove other super admins or yourself. | Super admins skipped (reported as failures); max 500 ids. | ✅ Fixed |
+| 43 | Medium | Super admin | Fake-data generators (`leads/random`, `analytics/fake`, `nfc-tags/fake-claimed`) live in production write made-up data into real accounts (FAKE-batch tags exist in the data). | Off unless `ALLOW_DEMO_DATA=true`. Existing fake rows: clean up during migration. | ✅ Fixed |
+| 44 | Medium | Privacy | Users' push tokens (`fcm_token`) were returned in admin lists, login and profile responses. | Hidden from all responses. | ✅ Fixed |
 
 ## Hosting implications (MilesWeb)
 

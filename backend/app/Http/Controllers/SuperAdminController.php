@@ -417,6 +417,10 @@ class SuperAdminController extends Controller
      */
     public function createRandomLeads(Request $request): JsonResponse
     {
+        if (! config('itap.allow_demo_data')) {
+            return response()->json(['message' => 'Demo data tools are disabled on this server.'], 403);
+        }
+
         return $this->createRandomLeads->createFromRequest($request);
     }
 
@@ -426,6 +430,10 @@ class SuperAdminController extends Controller
      */
     public function createFakeAnalytics(Request $request): JsonResponse
     {
+        if (! config('itap.allow_demo_data')) {
+            return response()->json(['message' => 'Demo data tools are disabled on this server.'], 403);
+        }
+
         return $this->fakeAnalytics->createFromRequest($request);
     }
 
@@ -435,6 +443,10 @@ class SuperAdminController extends Controller
      */
     public function createFakeClaimedNfcTags(Request $request): JsonResponse
     {
+        if (! config('itap.allow_demo_data')) {
+            return response()->json(['message' => 'Demo data tools are disabled on this server.'], 403);
+        }
+
         return $this->createFakeCompanyNfcTags->createFromRequest($request);
     }
 }

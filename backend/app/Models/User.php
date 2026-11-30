@@ -152,6 +152,7 @@ class User extends Authenticatable implements MustVerifyEmail{
     protected $hidden = [
         'password',
         'remember_token',
+        'fcm_token', // push credential: never sent to clients
     ];
 
     /**

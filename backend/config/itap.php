@@ -12,6 +12,12 @@ return [
         'otp' => env('REVIEW_ACCOUNT_OTP'),
     ],
 
+    /*
+    | Super admin demo-data generators (random leads, fake analytics, fake claimed NFC tags).
+    | They write made-up data into real company accounts, so they're off unless enabled.
+    */
+    'allow_demo_data' => (bool) env('ALLOW_DEMO_DATA', false),
+
     /* Wrong one-time-code attempts allowed per account before the code is cancelled. */
     'otp_max_attempts' => 5,
 ];

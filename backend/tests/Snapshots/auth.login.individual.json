@@ -23,7 +23,6 @@
             "email_signature": null,
             "company_name": null,
             "position": null,
-            "fcm_token": null,
             "created_at": "<datetime>",
             "updated_at": "<datetime>"
         },

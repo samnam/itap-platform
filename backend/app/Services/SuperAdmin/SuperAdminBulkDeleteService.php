@@ -13,7 +13,7 @@ class SuperAdminBulkDeleteService
     public function bulkDeleteUsers(Request $request): JsonResponse
     {
         $request->validate([
-            'ids'     => ['required', 'array', 'min:1'],
+            'ids'     => ['required', 'array', 'min:1', 'max:500'],
             'ids.*'   => ['required', 'integer'],
             'id_kind' => ['nullable', 'string', 'in:user,employee'],
         ]);
@@ -37,6 +37,16 @@ class SuperAdminBulkDeleteService
             }
 
             if (in_array($user->id, $deletedUserIds, true)) {
+                continue;
+            }
+
+            // Super admin accounts (including your own) can't be removed in bulk.
+            if ($user->type === 'super_admin') {
+                $failures[] = [
+                    'id'     => $id,
+                    'email'  => $user->email,
+                    'reason' => 'Super admin accounts cannot be bulk deleted',
+                ];
                 continue;
             }
 
