@@ -140,6 +140,24 @@ protected static function boot()
             }
         });
 
+        // One primary card per owner (finding #16): making a card primary clears the flag on
+        // the owner's other cards. Owner = the user, or the company for its own cards.
+        static::saved(function (Card $card) {
+            if (! $card->is_primary || ! $card->wasChanged('is_primary') && ! $card->wasRecentlyCreated) {
+                return;
+            }
+            $others = \Illuminate\Support\Facades\DB::table('cards')->where('id', '!=', $card->id)
+                ->where('is_primary', true)->whereNull('deleted_at');
+            if ($card->user_id) {
+                $others->where('user_id', $card->user_id);
+            } elseif ($card->company_id) {
+                $others->where('company_id', $card->company_id)->whereNull('user_id');
+            } else {
+                return;
+            }
+            $others->update(['is_primary' => false, 'updated_at' => now()]);
+        });
+
         // 3. Global Scope (Contacts Count)
         static::addGlobalScope('contacts_count', function (\Illuminate\Database\Eloquent\Builder $builder) {
             $builder->withCount(['leads as contacts_count']);
