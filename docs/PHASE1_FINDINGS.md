@@ -29,6 +29,8 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 21 | Medium | Registration | Re-registering an **unverified** email replaces its password and returns a login token (account squatting/takeover before verification). | Don't overwrite; resend code instead. Needs the live app's sign-up flow confirmed first. | ⏳ Waiting on app developer |
 | 22 | Low | Registration | Response says "New verification code sent" but none is sent; registration itself sends no code (the app must call `/resend-otp`). | Confirm app flow, then align. | ⏳ Waiting on app developer |
 | 23 | Low | OTP | Codes generated with `rand()` (not cryptographically secure). | `random_int()`. | ✅ Fixed |
+| 24 | Medium | Apple sign-in | First Apple sign-in without an email crashed (500). | Clear 422 asking to allow email sharing. | ✅ Fixed |
+| 25 | Low | Google sign-in | Middle names were saved as an empty string. | Use the shared name parser (as Apple). | ✅ Fixed |
 
 ## Hosting implications (MilesWeb)
 
@@ -47,7 +49,7 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | Analytics buffer job | ✅ |
 | Card management, claim, delete | ✅ |
 | Registration, OTP, password reset | ✅ |
-| Google/Apple sign-in | reviewed (safe linking by provider); tests next |
+| Google/Apple sign-in | ✅ |
 | Profile links, leads dashboard, profile and notifications | to do |
 | Company dashboard | to do |
 | Super admin, orders, products | to do |

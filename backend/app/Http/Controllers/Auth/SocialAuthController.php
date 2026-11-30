@@ -51,14 +51,8 @@ class SocialAuthController extends Controller
             ]);
         }
 
-        // Auto register with minimal data
-        $fullName = $googleUser['name'] ?? '';
-        $parts = preg_split('/\s+/', trim($fullName));
-        $fName = $parts[0] ?? 'User';
-        $lName = count($parts) > 1 ? array_pop($parts) : null;
-        $mName = count($parts) > 1 ? (count($parts) > 1 ? implode(' ', array_slice($parts, 1, -1)) : null) : null;
-
-        $nameParts = [$fName, $mName, $lName];
+        // Auto register with minimal data (same name parsing as Apple sign-in)
+        $nameParts = $this->parseSocialFullName($googleUser['name'] ?? null);
 
         return $this->createSocialUserAuto(
             $email,

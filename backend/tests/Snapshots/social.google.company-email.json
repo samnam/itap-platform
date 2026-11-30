@@ -1,0 +1,7 @@
+{
+    "status": 422,
+    "body": {
+        "status": "error",
+        "message": "This email is already registered using Password/Email. Please use your existing login method."
+    }
+}

@@ -130,8 +130,16 @@ trait HandlesSocialAuth
      * Create a new user and link social account without requiring phone/password.
      * Other registration fields will be left empty or filled from provided data.
      */
-    protected function createSocialUserAuto(string $email, string $provider, string $providerId, ?string $avatarUrl = null, array $nameParts = [])
+    protected function createSocialUserAuto(?string $email, string $provider, string $providerId, ?string $avatarUrl = null, array $nameParts = [])
     {
+        // Every account needs an email. Apple can withhold it (e.g. hidden email turned off later).
+        if (! $email) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'We could not get an email address from your '.ucfirst($provider).' account. Please allow email sharing and try again.',
+            ], 422);
+        }
+
         return DB::transaction(function () use ($email, $provider, $providerId, $avatarUrl, $nameParts) {
             $fName = isset($nameParts[0]) ? ucfirst(strtolower(trim($nameParts[0]))) : 'User';
             $mName = isset($nameParts[1]) ? ucfirst(strtolower(trim($nameParts[1]))) : null;

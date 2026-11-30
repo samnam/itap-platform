@@ -1,0 +1,7 @@
+{
+    "status": 422,
+    "body": {
+        "status": "error",
+        "message": "We could not get an email address from your Apple account. Please allow email sharing and try again."
+    }
+}

@@ -4,6 +4,7 @@ Every change to request or response formats made during the refactor, so the Flu
 
 | Date | Endpoint | Change | Client action |
 |---|---|---|---|
+| 2026-11-30 | `POST /api/auth/apple/auto` | First sign-in where Apple gives no email: **422** `{"status": "error", "message": "We could not get an email address from your Apple account. ..."}` (was a 500). | Show the message. |
 | 2026-11-30 | `POST /api/reset-password` | No fixed code accepted (was `999999` for `test@itap.qa`). After 5 wrong codes per account in 15 min: **429** `{"message": "Too many incorrect codes. Please request a new code."}` and the code is cancelled. A successful reset **signs out all existing sessions** (tokens revoked). Route limit 10/min per IP. | Handle 429 by sending the user to request a new code; expect other devices to need a new login after a reset. |
 | 2026-11-30 | `POST /api/verify-otp` | Same 5-wrong-codes limit (**429**). Route limit 10/min per IP. Fixed review code only if configured on the server, and only for `email_verification`. Company verification failure no longer includes an `error` field. | Handle 429. |
 | 2026-11-30 | `POST /api/forgot-password` | Limited to 5 requests/min per IP (**429**). | Handle 429. |
