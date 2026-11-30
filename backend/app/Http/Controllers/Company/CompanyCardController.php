@@ -81,8 +81,12 @@ class CompanyCardController extends Controller
         return DB::transaction(function () use ($request, $companyId) {
             
             // A. Check Inventory Status & Lock
-            $tag = NfcInventory::where('id', $request->tag_id)->lockForUpdate()->first();
-            
+            // Only tags this company owns (not iTap's unsold stock or another company's tags).
+            $tag = NfcInventory::where('id', $request->tag_id)->where('company_id', $companyId)->lockForUpdate()->first();
+            if (!$tag) {
+                return response()->json(['message' => 'NFC tag not found'], 404);
+            }
+
             if ($tag->status !== 'IN_STOCK') {
                 return response()->json(['message' => 'This NFC Tag is not available (Assigned or Blacklisted)'], 400);
             }

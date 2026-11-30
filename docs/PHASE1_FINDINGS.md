@@ -57,6 +57,7 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 49 | **Critical** | Employees | A company could add **any existing customer** as an employee by email (their account was silently converted), then set their password and email: full takeover of any account by any company admin. | Companies can't set employee passwords or change their email (422); employees manage their own login. | ✅ Fixed |
 | 50 | Medium | Employee import | Imported `department_id` wasn't checked against the importing company. | Only the company's own departments. | ✅ Fixed |
 | 51 | High | Employees | Removing an employee deleted their whole user account, so a company could add any customer by email and then wipe their account, cards and leads. | Accounts with their own cards are only unlinked (company cards removed, type back to individual); company-created accounts are deleted as before. | ✅ Fixed |
+| 52 | Medium | Company NFC | Issuing an employee card accepted any in-stock tag (iTap's unsold stock or another company's tags); assigning accepted any user and blacklisted tags. | Only the company's own tags, only its employees, never blacklisted/lost/suspended tags. | ✅ Fixed |
 
 ## Production actions (outside the code)
 

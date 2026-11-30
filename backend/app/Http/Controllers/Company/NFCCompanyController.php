@@ -122,7 +122,8 @@ class NFCCompanyController extends Controller
 
         $request->validate([
             'tag_id'  => 'required|exists:nfc_inventories,id',
-            'user_id' => 'required|exists:users,id',
+            // Only this company's employees.
+            'user_id' => ['required', \Illuminate\Validation\Rule::exists('employees', 'user_id')->where('company_id', $companyId)],
         ]);
 
         return DB::transaction(function () use ($request, $companyId) {
@@ -134,7 +135,9 @@ class NFCCompanyController extends Controller
             if (!$tag) {
                 return response()->json(['message' => 'NFC tag not found'], 404);
             }
-
+            if (in_array($tag->status, NfcInventory::UNCLAIMABLE_STATUSES, true)) {
+                return response()->json(['message' => 'This NFC tag is not available.'], 400);
+            }
 
             $tag->update([
                 'status'  => 'CLAIMED',
