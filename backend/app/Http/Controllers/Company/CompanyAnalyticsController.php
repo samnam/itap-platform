@@ -105,15 +105,6 @@ class CompanyAnalyticsController extends Controller
             ->get()
             ->keyBy('date'); // Key by date for easy mapping
 
-        // Double values for the demo account
-        if ($user->email === 'admin@thepearlgates.com') {
-            $data = $data->map(function ($item) {
-                $item->taps = $item->taps * 0.4;
-                $item->leads = $item->leads * 3;
-                return $item;
-            });
-        }
-
         // Fill missing dates with zeros for continuous chart lines
         $chartData = $this->fillMissingDates($data, $startDate, $range);
 

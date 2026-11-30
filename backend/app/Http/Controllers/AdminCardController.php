@@ -47,7 +47,7 @@ class AdminCardController extends Controller
             $query->where('type', $request->type);
         }
 
-        $cards = $query->latest();
+        $cards = $query->latest()->paginate(min(max((int) $request->input('per_page', 30), 1), 100));
 
         return response()->json([
             'message' => 'All system cards retrieved',

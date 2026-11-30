@@ -57,7 +57,7 @@ class AnalyticsService
         ];
 
         try {
-            Redis::rpush(self::REDIS_KEY, json_encode($payload));
+            app(\App\Services\Analytics\AnalyticsBuffer::class)->push($payload);
         } catch (\Exception $e) {
             \Log::error("Analytics Redis Error: " . $e->getMessage());
         }
