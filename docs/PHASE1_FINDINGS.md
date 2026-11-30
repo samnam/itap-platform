@@ -62,12 +62,13 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 54 | Medium | Company secrets | Every employee's `GET /api/user` included the company's Google Business API key and lead-email unsubscribe token (via company settings). | Hidden from all responses; settings show `google_business_api_key_set`; saving without the key keeps it. | ✅ Fixed |
 | 55 | Low | Wallet passes | The `.p12` certificate password was passed on the OpenSSL command line (visible in process lists). | Passed via an environment variable (`-passin env:`). | ✅ Fixed |
 | 56 | High | Public pages (XSS) | Profile slugs were built from raw names, and the NFC landing page wrote the redirect URL (containing the slug) into JavaScript unescaped: a name like `Eve";alert(1);//` ran script for everyone tapping that card. No current slug contains such characters (3 contain spaces). | Landing page uses JSON escaping; new slugs (registration, profile edit, social sign-up) keep only letters and digits (Arabic included). Existing slugs unchanged. | ✅ Fixed |
+| 57 | Low | CORS | Production CORS allowed a plain-HTTP IP address and localhost origins. | `CORS_ALLOWED_ORIGINS` setting; defaults to the https iTap domains; localhost only when `APP_ENV=local`. | ✅ Fixed |
 
 ## Production actions (outside the code)
 
 1. **Default passwords (finding 48):** after deploying, run `php artisan itap:expire-default-passwords --dry-run` (counts only), agree a time and tell companies their staff will need "Forgot password", then run `php artisan itap:expire-default-passwords`. Until then, those 414 accounts can be signed into with a known password.
 2. **Web shell:** see `docs/SECURITY_FINDINGS.md`.
-3. Settings to set on the server: `REVIEW_ACCOUNT_EMAIL`, `REVIEW_ACCOUNT_OTP` (store review), `ALLOW_DEMO_DATA=false`, `AI_ANIMATIONS_PER_DAY` (default 3).
+3. Settings to set on the server: `REVIEW_ACCOUNT_EMAIL`, `REVIEW_ACCOUNT_OTP` (store review), `ALLOW_DEMO_DATA=false`, `AI_ANIMATIONS_PER_DAY` (default 3), `CORS_ALLOWED_ORIGINS` (add the staging dashboard domain on staging).
 
 ## Hosting implications (MilesWeb)
 
