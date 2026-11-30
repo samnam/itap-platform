@@ -80,21 +80,23 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 - **AI video** runs as a queued job (`queue:work --timeout=660`): needs a long-running worker, or cron-driven `queue:work --stop-when-empty`.
 - **Apache:** `public/.htaccess` is now in the repo (needed on cPanel); point the domain's document root at `backend/public`.
 
-## Coverage so far
+## Coverage (phase 1 complete)
 
 | Area | Status |
 |---|---|
-| Login / logout | ✅ |
-| Public profiles (slug, card number, NFC tag) | ✅ |
-| Lead form and interaction tracking | ✅ |
-| Analytics buffer job | ✅ |
-| Card management, claim, delete | ✅ |
-| Registration, OTP, password reset | ✅ |
-| Google/Apple sign-in | ✅ |
-| Profile links | ✅ |
-| Company route access | ✅ |
-| Leads dashboard | ✅ |
-| Profile, notifications, account deletion | next |
-| Company dashboard | to do |
-| Super admin, orders, products | to do |
-| AI features, Wallet passes | to do |
+| Login / logout, registration, OTP, password reset | ✅ |
+| Google / Apple sign-in | ✅ |
+| Public profiles (slug, card number, NFC tag, SEO landing page), public company profile | ✅ |
+| Lead form, interaction tracking, analytics buffer job | ✅ |
+| Cards, NFC claim, card analytics, Wallet pass | ✅ |
+| Profile, profile links, notifications, account deletion (app and web) | ✅ |
+| Leads dashboard and exports | ✅ |
+| Company dashboard: access, employees, import, departments, locations, services, media, settings, NFC tags, analytics | ✅ |
+| Super admin: access, bulk delete, demo-data tools, push tokens | ✅ (internals reviewed for access and data exposure; deeper behaviour tests during the API clean-up) |
+| Orders and products | ✅ |
+| AI features | ✅ (cost limits; provider calls not exercised in tests) |
+| Uploads, CORS, QR proxy, global settings | ✅ |
+
+Not covered by automated tests: calls to outside services (Google/Apple token checks are faked, Gemini/Veo AI, Firebase push, mail delivery, Apple Wallet signing), and Apache-level rules in `public/.htaccess`.
+
+Left for the API clean-up: link-types admin saves the raw request (admin-only); `CompanyController::updateEmployeeData` is dead code.
