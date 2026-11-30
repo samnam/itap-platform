@@ -1,0 +1,27 @@
+{
+    "status": 201,
+    "body": {
+        "message": "Link added successfully",
+        "data": {
+            "card_id": "<uuid>",
+            "link_type_id": "<int-id>",
+            "url": "https://instagram.com/mona",
+            "label": "Instagram",
+            "order": 1,
+            "is_active": true,
+            "updated_at": "<datetime>",
+            "created_at": "<datetime>",
+            "id": "<int-id>",
+            "type": {
+                "id": "<int-id>",
+                "category": "social",
+                "display": "Instagram",
+                "icon": "icons/ig.svg",
+                "base_url": "https://instagram.com/",
+                "created_at": "<datetime>",
+                "updated_at": "<datetime>",
+                "icon_url": "https://app.itap.qa/icons/ig.svg"
+            }
+        }
+    }
+}
