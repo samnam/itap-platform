@@ -1,0 +1,7 @@
+{
+    "status": 200,
+    "body": {
+        "message": "Card frozen ❄️",
+        "new_status": "FROZEN"
+    }
+}

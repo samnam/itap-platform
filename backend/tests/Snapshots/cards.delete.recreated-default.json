@@ -1,0 +1,7 @@
+{
+    "status": 200,
+    "body": {
+        "message": "Card deleted. A new default card was created because the account must have at least one card.",
+        "action": "created_new"
+    }
+}

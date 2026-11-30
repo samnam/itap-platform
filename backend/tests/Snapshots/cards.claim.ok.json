@@ -1,0 +1,38 @@
+{
+    "status": 200,
+    "body": {
+        "message": "Card activated successfully!",
+        "data": {
+            "id": "<uuid>",
+            "user_id": "<int-id>",
+            "order_id": null,
+            "company_id": null,
+            "card_number": 1,
+            "full_name": "Test User1",
+            "email": "user1@example.test",
+            "phone_num": "+97450000000",
+            "profile_image": null,
+            "type": "PERSONAL",
+            "status": "ACTIVE",
+            "is_primary": true,
+            "contacts_count": 0,
+            "bio": "Hello from Doha",
+            "company_name": "Example Co",
+            "position": "Engineer",
+            "theme_id": "MODERN",
+            "color_scheme": "LIGHT",
+            "cover_image": null,
+            "video_url": null,
+            "is_used_ai_extracted": false,
+            "is_used_ai_animated_image": false,
+            "settings": null,
+            "created_at": "<datetime>",
+            "updated_at": "<datetime>",
+            "deleted_at": null,
+            "profile_image_url": null,
+            "video_id": null,
+            "animation_status": null,
+            "animation_error": null
+        }
+    }
+}

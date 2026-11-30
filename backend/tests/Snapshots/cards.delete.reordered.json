@@ -1,0 +1,7 @@
+{
+    "status": 200,
+    "body": {
+        "message": "Card deleted permanently and list reordered.",
+        "action": "reordered"
+    }
+}

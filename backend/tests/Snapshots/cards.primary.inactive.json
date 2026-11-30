@@ -1,0 +1,6 @@
+{
+    "status": 400,
+    "body": {
+        "message": "Cannot set inactive card as primary"
+    }
+}

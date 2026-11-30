@@ -7,7 +7,7 @@
             "id": "<int-id>",
             "name": "Company 1",
             "email": "hello@acme.test",
-            "email_verified_at": null,
+            "email_verified_at": "<datetime>",
             "industry": "IT",
             "phone_num": "+97444000000",
             "address": "Doha",

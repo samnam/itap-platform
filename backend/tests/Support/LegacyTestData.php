@@ -64,7 +64,7 @@ trait LegacyTestData
     {
         $n = ++$this->companySeq;
 
-        return Company::create($attrs + [
+        $company = Company::create($attrs + [
             'name' => "Company $n",
             'email' => "company$n@example.test",
             'password' => 'password123',
@@ -76,6 +76,10 @@ trait LegacyTestData
             'employees_size' => '10 - 50',
             'slug' => "company-$n",
         ]);
+        // email_verified_at isn't fillable on Company; verified accounts are the normal case.
+        $company->forceFill(['email_verified_at' => '2026-01-01 00:00:00'])->save();
+
+        return $company;
     }
 
     protected function makeTag(array $attrs = []): \App\Models\NfcInventory

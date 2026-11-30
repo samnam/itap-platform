@@ -1,0 +1,26 @@
+{
+    "status": 201,
+    "body": {
+        "message": "Card issued successfully.",
+        "data": {
+            "user_id": "<int-id>",
+            "full_name": "Test User1",
+            "card_number": 2,
+            "email": "work@example.test",
+            "phone_num": null,
+            "profile_image": null,
+            "type": "PERSONAL",
+            "status": "ACTIVE",
+            "theme_id": "MODERN",
+            "id": "<uuid>",
+            "is_primary": false,
+            "updated_at": "<datetime>",
+            "created_at": "<datetime>",
+            "profile_image_url": null,
+            "video_id": null,
+            "animation_status": null,
+            "animation_error": null,
+            "nfc_tag": null
+        }
+    }
+}
