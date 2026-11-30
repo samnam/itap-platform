@@ -87,4 +87,11 @@ class DashboardEndpointsTest extends TestCase
         $this->assertSame($company->email, $fresh->email);
         $this->assertSame('Updated', $fresh->description);
     }
+
+    /** FIXED (finding #63): notification history failed on MariaDB (MySQL-only session variable). */
+    public function test_notification_history_works(): void
+    {
+        $this->actingAs($this->makeUser(['type' => 'super_admin']))->getJson('/api/admin/notifications/history')
+            ->assertOk()->assertJsonPath('success', true)->assertJsonPath('data.total', 0);
+    }
 }
