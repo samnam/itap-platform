@@ -9,6 +9,16 @@ class CompanySetting extends Model
 {
     use HasFactory;
 
+    /** Secrets stay server-side; the settings screen gets `google_business_api_key_set` instead. */
+    protected $hidden = ['google_business_api_key', 'lead_notification_unsubscribe_token'];
+
+    protected $appends = ['google_business_api_key_set'];
+
+    public function getGoogleBusinessApiKeySetAttribute(): bool
+    {
+        return ! empty($this->attributes['google_business_api_key'] ?? null);
+    }
+
     protected $fillable = [
         'company_id',
         'statistics', // JSON field

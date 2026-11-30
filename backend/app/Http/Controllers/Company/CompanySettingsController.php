@@ -88,7 +88,10 @@ class CompanySettingsController extends Controller
 
                     // Integrations
                     'google_business_enabled' => $request->google_business_enabled,
-                    'google_business_api_key' => $request->google_business_api_key,
+                    // Write-only: keep the stored key unless a new one is entered (or remove_google_business_api_key is sent).
+                    'google_business_api_key' => $request->filled('google_business_api_key')
+                        ? $request->google_business_api_key
+                        : ($request->boolean('remove_google_business_api_key') ? null : $company->settings()->value('google_business_api_key')),
                     'linkedin_enabled'        => $request->linkedin_enabled,
                     'webhook_url'             => $request->webhook_url,
 

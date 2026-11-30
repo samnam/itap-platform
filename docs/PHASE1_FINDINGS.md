@@ -59,6 +59,7 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 51 | High | Employees | Removing an employee deleted their whole user account, so a company could add any customer by email and then wipe their account, cards and leads. | Accounts with their own cards are only unlinked (company cards removed, type back to individual); company-created accounts are deleted as before. | ✅ Fixed |
 | 52 | Medium | Company NFC | Issuing an employee card accepted any in-stock tag (iTap's unsold stock or another company's tags); assigning accepted any user and blacklisted tags. | Only the company's own tags, only its employees, never blacklisted/lost/suspended tags. | ✅ Fixed |
 | 53 | High | AI costs | Paid AI video generation (billed per second) had no limits: unlimited requests per user, several at once per card. Image-reading AI calls were unthrottled. | One animation in progress per card (409); `AI_ANIMATIONS_PER_DAY` per user (default 3, 429); image reading 20/hour per user. | ✅ Fixed |
+| 54 | Medium | Company secrets | Every employee's `GET /api/user` included the company's Google Business API key and lead-email unsubscribe token (via company settings). | Hidden from all responses; settings show `google_business_api_key_set`; saving without the key keeps it. | ✅ Fixed |
 
 ## Production actions (outside the code)
 

@@ -4,6 +4,8 @@ Every change to request or response formats made during the refactor, so the Flu
 
 | Date | Endpoint | Change | Client action |
 |---|---|---|---|
+| 2026-11-30 | `GET /api/user` (employees), `GET /api/company/settings` | `google_business_api_key` and `lead_notification_unsubscribe_token` are no longer returned. Settings include `google_business_api_key_set` (true/false). | Settings form: show "key saved" instead of the value. |
+| 2026-11-30 | `POST /api/company/settings` | An empty `google_business_api_key` keeps the stored key; send `remove_google_business_api_key: true` to delete it. | Only send the key when it's changed. |
 | 2026-11-30 | `POST /api/ai/animate_card_image` | **409** `{"success": false, "message": "An animation for this card is already being created."}` while one is processing; **429** `{"success": false, "message": "Daily animation limit reached. Please try again tomorrow."}` after the daily limit (default 3/user). | Show the message; disable the button while processing. |
 | 2026-11-30 | `POST /api/ai/extract_card_info_from_image`, `/api/ai/extract_contact_from_image` | 20 requests per hour per user (**429**). | Show the message. |
 | 2026-11-30 | `POST /api/company/cards/issue` | Tag must belong to the company: otherwise **404** `{"message": "NFC tag not found"}`. | None. |
