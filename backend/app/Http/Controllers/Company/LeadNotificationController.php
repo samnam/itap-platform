@@ -129,13 +129,6 @@ class LeadNotificationController extends Controller
      */
     private function resolveCompany(Request $request): Company
     {
-        $user = $request->user();
-        if ($user instanceof Company) {
-            return $user;
-        }
-        if ($user instanceof User && $user->employee && $user->employee->role === 'admin') {
-            return Company::findOrFail($user->employee->company_id);
-        }
-        abort(403, 'Unauthorized: Only Company Owners or Admins can perform this action.');
+        return $this->currentCompany($request);
     }
 }

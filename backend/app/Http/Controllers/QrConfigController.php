@@ -14,7 +14,7 @@ class QrConfigController extends Controller
      */
     private function readConfig(Request $request): array
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
         $settings = $company->settings()->firstOrCreate([]);
         return $settings->getMergedQrConfig();
     }
@@ -24,7 +24,7 @@ class QrConfigController extends Controller
      */
     private function writeConfig(Request $request, array $config): void
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
         $settings = $company->settings()->firstOrCreate([]);
         $settings->update(['qr_config' => $config]);
     }

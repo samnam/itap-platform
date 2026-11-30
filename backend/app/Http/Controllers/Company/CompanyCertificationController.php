@@ -12,7 +12,7 @@ class CompanyCertificationController extends Controller
     public function index(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => $request->user()->certifications
+            'data' => $this->currentCompany($request)->certifications
         ]);
     }
 
@@ -27,7 +27,7 @@ class CompanyCertificationController extends Controller
         ]);
 
         $data = $request->except('image');
-        $data['company_id'] = $request->user()->id;
+        $data['company_id'] = $this->currentCompany($request)->id;
 
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('companies/certifications', 'public');
@@ -40,7 +40,7 @@ class CompanyCertificationController extends Controller
 
     public function destroy(Request $request, $id): JsonResponse
     {
-        $cert = $request->user()->certifications()->findOrFail($id);
+        $cert = $this->currentCompany($request)->certifications()->findOrFail($id);
 
         // Image is automatically deleted by the CompanyCertification model trait on delete
         $cert->delete();

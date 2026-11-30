@@ -67,8 +67,8 @@ class ProfileLinksTest extends TestCase
         $this->actingAs($company)->postJson('/api/profile/links', ['card_id' => $card->id, 'link_type_id' => $this->instagram->id, 'value' => 'emp'])->assertCreated();
     }
 
-    /** KNOWN ISSUE: an individual whose user id equals a company id can edit that company's cards' links. */
-    public function test_individual_can_edit_links_of_company_with_same_id(): void
+    /** FIXED (finding #26): an individual can't edit links of the company that shares their id. */
+    public function test_individual_cannot_edit_links_of_company_with_same_id(): void
     {
         $attacker = $this->makeUser();
         $company = $this->makeCompany();
@@ -76,26 +76,43 @@ class ProfileLinksTest extends TestCase
         $employee = $this->makeEmployee($company);
         $card = Card::create(['user_id' => $employee->user_id, 'company_id' => $company->id, 'full_name' => 'Emp', 'type' => 'EMPLOYEE']);
 
-        $this->actingAs($attacker)->postJson('/api/profile/links', ['card_id' => $card->id, 'link_type_id' => $this->website->id, 'value' => 'https://phish.example'])->assertCreated();
+        $this->actingAs($attacker)->postJson('/api/profile/links', ['card_id' => $card->id, 'link_type_id' => $this->website->id, 'value' => 'https://phish.example'])->assertForbidden();
+        $this->assertSame(0, ProfileLink::count());
     }
 
-    /** KNOWN ISSUE: a company account counts as owner of the individual user with the same id. */
-    public function test_company_can_edit_links_of_user_with_same_id(): void
+    /** FIXED (finding #26): a company can't edit links of the individual who shares its id. */
+    public function test_company_cannot_edit_links_of_user_with_same_id(): void
     {
         $victim = $this->makeUser();
         $card = $this->makeCard($victim);
         $company = $this->makeCompany();
         $company->forceFill(['id' => $victim->id])->save();
 
-        $this->actingAs(\App\Models\Company::find($victim->id))->postJson('/api/profile/links', ['card_id' => $card->id, 'link_type_id' => $this->website->id, 'value' => 'https://phish.example'])->assertCreated();
+        $this->actingAs(\App\Models\Company::find($victim->id))->postJson('/api/profile/links', ['card_id' => $card->id, 'link_type_id' => $this->website->id, 'value' => 'https://phish.example'])->assertForbidden();
     }
 
-    /** KNOWN ISSUE: link values aren't checked; script URLs can be saved and shown on public profiles. */
-    public function test_script_urls_are_accepted(): void
+    /** FIXED (finding #28): script-carrying link schemes are refused; app deep links still work. */
+    public function test_script_urls_are_refused(): void
     {
         $user = $this->makeUser();
         $card = $this->makeCard($user);
+        $this->actingAs($user);
+        $add = fn ($v) => $this->postJson('/api/profile/links', ['card_id' => $card->id, 'link_type_id' => $this->website->id, 'value' => $v]);
 
-        $this->actingAs($user)->postJson('/api/profile/links', ['card_id' => $card->id, 'link_type_id' => $this->website->id, 'value' => 'javascript:alert(document.cookie)'])->assertCreated();
+        $this->assertMatchesSnapshot($add('javascript:alert(document.cookie)'), 'links.unsafe');
+        $add(' JavaScript:alert(1)')->assertUnprocessable();
+        $add('data:text/html,<script>alert(1)</script>')->assertUnprocessable();
+        $add('whatsapp://send?phone=97450000000')->assertCreated();
+        $add('tel:+97450000000')->assertCreated();
+    }
+
+    public function test_company_admin_employee_manages_company_card_links(): void
+    {
+        $company = $this->makeCompany();
+        $admin = $this->makeEmployee($company, [], ['role' => 'admin']);
+        $staff = $this->makeEmployee($company);
+        $card = Card::create(['user_id' => $staff->user_id, 'company_id' => $company->id, 'full_name' => 'Staff', 'type' => 'EMPLOYEE']);
+
+        $this->actingAs($admin->user)->postJson('/api/profile/links', ['card_id' => $card->id, 'link_type_id' => $this->instagram->id, 'value' => 'staff'])->assertCreated();
     }
 }

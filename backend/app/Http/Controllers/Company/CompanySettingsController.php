@@ -17,7 +17,7 @@ class CompanySettingsController extends Controller
      */
     public function show(Request $request): JsonResponse
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
         
         // Get existing settings or create empty record
         $settings = $company->settings()->firstOrCreate([]);
@@ -33,7 +33,7 @@ class CompanySettingsController extends Controller
      */
     public function update(Request $request): JsonResponse
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
 
         $request->validate([
             // 1. Statistics (JSON Array)
@@ -114,7 +114,7 @@ class CompanySettingsController extends Controller
      */
     public function updateBranding(Request $request): JsonResponse
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
 
         $request->validate([
             'logo'            => 'nullable|image|max:5120', // Max 5MB
@@ -159,7 +159,7 @@ class CompanySettingsController extends Controller
      */
     public function showBranding(Request $request): JsonResponse
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
         
         // Get settings (create default if missing to avoid null errors)
         $settings = $company->settings()->firstOrCreate([]);

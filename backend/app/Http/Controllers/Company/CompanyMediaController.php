@@ -15,7 +15,7 @@ class CompanyMediaController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
 
         // Fetch and group media by type
         $media = $company->media()->get()->groupBy('type');
@@ -35,7 +35,7 @@ class CompanyMediaController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
 
         // 1. Validation Logic
         $request->validate([
@@ -111,7 +111,7 @@ class CompanyMediaController extends Controller
      */
     public function destroy(Request $request, $id): JsonResponse
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
         
         // Ensure the file belongs to this company
         $media = $company->media()->where('id', $id)->firstOrFail();

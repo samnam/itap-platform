@@ -28,11 +28,7 @@ class ProfileLinksController extends Controller
 
         // 2. Authorization Check
         // Allow if: User owns the card OR User manages the Company owning the card
-        $isOwner = $card->user_id == $user->id;
-        $requesterCompanyId = $user->company_id ?? $user->id;
-        $isCompanyAdmin = $card->company_id == $requesterCompanyId;
-
-        if (!$isOwner && !$isCompanyAdmin) {
+        if (!$card->isManageableBy($user)) {
             return response()->json(['message' => 'Unauthorized access to this card'], 403);
         }
 
@@ -56,7 +52,7 @@ class ProfileLinksController extends Controller
         $request->validate([
             'card_id'      => ['required', 'exists:cards,id'],
             'link_type_id' => ['required', 'exists:link_types,id'],
-            'value'        => ['required', 'string'],
+            'value'        => ['required', 'string', 'max:2048', $this->safeLinkRule()],
             'label'        => ['nullable', 'string', 'max:50'],
         ]);
 
@@ -65,11 +61,7 @@ class ProfileLinksController extends Controller
 
         // 1. Authorization Check
         // Allow if: User owns the card OR User manages the Company owning the card
-        $isOwner = $card->user_id == $user->id;
-        $requesterCompanyId = $user->company_id ?? $user->id;
-        $isCompanyAdmin = $card->company_id == $requesterCompanyId;
-
-        if (!$isOwner && !$isCompanyAdmin) {
+        if (!$card->isManageableBy($user)) {
             return response()->json(['message' => 'Unauthorized access to this card'], 403);
         }
 
@@ -112,17 +104,13 @@ class ProfileLinksController extends Controller
 
         // 2. Authorization Check
         // Allow if user is the card owner OR company admin
-        $isOwner = $card->user_id == $user->id;
-        $requesterCompanyId = $user->company_id ?? $user->id;
-        $isCompanyAdmin = $card->company_id == $requesterCompanyId;
-
-        if (!$isOwner && !$isCompanyAdmin) {
+        if (!$card->isManageableBy($user)) {
             return response()->json(['message' => 'Unauthorized access'], 403);
         }
 
         // 3. Validation
         $request->validate([
-            'value'     => ['sometimes', 'string'],
+            'value'     => ['sometimes', 'string', 'max:2048', $this->safeLinkRule()],
             'label'     => ['sometimes', 'nullable', 'string', 'max:50'],
             'is_active' => ['sometimes', 'boolean']
         ]);
@@ -171,11 +159,7 @@ class ProfileLinksController extends Controller
         $card = Card::findOrFail($request->card_id);
         
         // Allow if: User is the card owner OR User is an admin of the company owning the card
-        $isOwner = $card->user_id == $user->id;
-        $requesterCompanyId = $user->company_id ?? $user->id;
-        $isCompanyAdmin = $card->company_id == $requesterCompanyId;
-
-        if (!$isOwner && !$isCompanyAdmin) {
+        if (!$card->isManageableBy($user)) {
             abort(403, 'Unauthorized access');
         }
 
@@ -201,11 +185,7 @@ class ProfileLinksController extends Controller
 
         // 2. Authorization Check
         // Allow if: User is the card owner OR User is an admin of the company owning the card
-        $isOwner = $card->user_id == $user->id;
-        $requesterCompanyId = $user->company_id ?? $user->id;
-        $isCompanyAdmin = $card->company_id == $requesterCompanyId;
-
-        if (!$isOwner && !$isCompanyAdmin) {
+        if (!$card->isManageableBy($user)) {
             return response()->json(['message' => 'Unauthorized access'], 403);
         }
             
@@ -226,5 +206,19 @@ class ProfileLinksController extends Controller
         return response()->json([
             'message' => 'Social click recorded successfully'
         ]);
+    }
+
+    /**
+     * Links are shown as clickable buttons on public profiles, so script-carrying schemes
+     * (javascript:, data:, vbscript:, file:) are refused. App deep links (whatsapp:, tel:...) stay allowed.
+     */
+    private function safeLinkRule(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) {
+            $scheme = strtolower((string) parse_url(preg_replace('/[\x00-\x20]+/', '', (string) $value), PHP_URL_SCHEME));
+            if (in_array($scheme, ['javascript', 'data', 'vbscript', 'file'], true)) {
+                $fail('This link type is not allowed.');
+            }
+        };
     }
 }

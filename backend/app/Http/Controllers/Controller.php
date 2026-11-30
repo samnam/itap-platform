@@ -20,4 +20,10 @@ class Controller extends BaseController
 {
     use AuthorizesRequests, ValidatesRequests;
 
+
+    /** The company resolved by the `company` middleware (company account or company admin). */
+    protected function currentCompany(\Illuminate\Http\Request $request): \App\Models\Company
+    {
+        return $request->attributes->get('company') ?? abort(403, 'Unauthorized: Only Company Owners or Admins can perform this action.');
+    }
 }

@@ -31,6 +31,10 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 23 | Low | OTP | Codes generated with `rand()` (not cryptographically secure). | `random_int()`. | ✅ Fixed |
 | 24 | Medium | Apple sign-in | First Apple sign-in without an email crashed (500). | Clear 422 asking to allow email sharing. | ✅ Fixed |
 | 25 | Low | Google sign-in | Middle names were saved as an empty string. | Use the shared name parser (as Apple). | ✅ Fixed |
+| 26 | High | Profile links | Link edit checks compared user ids with company ids: user #N could edit links on company #N's employee cards, and company #N on user #N's cards. | One rule (`Card::isManageableBy`): owner, owning company, or that company's admins. | ✅ Fixed |
+| 27 | **Critical** | Company routes | No company check on `/api/company/*`; many endpoints used the signed-in account's id as the company id, so user #N could read company #N's analytics/stats and write its services, certifications, hours and settings (companies 1-13 all share ids with real users). | `company` middleware on the whole group (company account or company admin only); endpoints use the resolved company. | ✅ Fixed |
+| 28 | Medium | Profile links | Any value accepted as a link, incl. `javascript:`/`data:` URLs shown as buttons on public profiles. | Refuse script-carrying schemes; deep links (`whatsapp:`, `tel:`) still allowed. | ✅ Fixed |
+| 29 | Low | Dead code | `GET /api/company/analytics` pointed at a missing method (always 500); `CompanyController::updateEmployeeData` is unrouted. | Route removed; dead method to clean up later. | ✅ Route removed |
 
 ## Hosting implications (MilesWeb)
 
@@ -50,7 +54,9 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | Card management, claim, delete | ✅ |
 | Registration, OTP, password reset | ✅ |
 | Google/Apple sign-in | ✅ |
-| Profile links, leads dashboard, profile and notifications | to do |
+| Profile links | ✅ |
+| Company route access | ✅ |
+| Leads dashboard, profile and notifications | next |
 | Company dashboard | to do |
 | Super admin, orders, products | to do |
 | AI features, Wallet passes | to do |

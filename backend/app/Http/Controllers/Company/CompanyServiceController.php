@@ -14,7 +14,7 @@ class CompanyServiceController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $services = $request->user()
+        $services = $this->currentCompany($request)
                           ->services()
                           ->orderBy('sort_order', 'asc')
                           ->get();
@@ -38,7 +38,7 @@ class CompanyServiceController extends Controller
             'is_active'          => 'nullable|boolean',
         ]);
         $data = $request->except('image');
-        $data['company_id'] = $request->user()->id;
+        $data['company_id'] = $this->currentCompany($request)->id;
 
         // Upload image
         if ($request->hasFile('image')) {
@@ -61,7 +61,7 @@ class CompanyServiceController extends Controller
      */
     public function update(Request $request, $id): JsonResponse
     {
-        $service = $request->user()->services()->findOrFail($id);
+        $service = $this->currentCompany($request)->services()->findOrFail($id);
 
         $request->validate([
             'name'               => 'sometimes|string|max:255',
@@ -93,7 +93,7 @@ class CompanyServiceController extends Controller
      */
     public function destroy(Request $request, $id): JsonResponse
     {
-        $service = $request->user()->services()->findOrFail($id);
+        $service = $this->currentCompany($request)->services()->findOrFail($id);
         $deletedSortOrder = $service->sort_order;
         $companyId = $service->company_id;
 
@@ -115,7 +115,7 @@ class CompanyServiceController extends Controller
         $request->validate(['ids' => 'required|array']);
 
         foreach ($request->ids as $index => $id) {
-            $request->user()->services()->where('id', $id)->update(['sort_order' => $index]);
+            $this->currentCompany($request)->services()->where('id', $id)->update(['sort_order' => $index]);
         }
 
         return response()->json(['message' => 'Order updated successfully']);

@@ -1,0 +1,11 @@
+{
+    "status": 422,
+    "body": {
+        "message": "This link type is not allowed.",
+        "errors": {
+            "value": [
+                "This link type is not allowed."
+            ]
+        }
+    }
+}

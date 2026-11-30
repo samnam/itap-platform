@@ -23,8 +23,7 @@ class CompanyAnalyticsController extends Controller
      */
     public function getOverview(Request $request)
     {
-        $user = $request->user();
-        $companyId = $user->company_id ?? $user->id;
+        $companyId = $this->currentCompany($request)->id;
 
         // 1. Counts (Employees & Departments)
         $employeesCount = Employee::where('company_id', $companyId)->count();
@@ -82,8 +81,7 @@ class CompanyAnalyticsController extends Controller
      */
     public function getActivityChart(Request $request)
     {
-        $user = $request->user();
-        $companyId = $user->company_id ?? $user->id;
+        $companyId = $this->currentCompany($request)->id;
         
         // Filter Range (Default: 30 days)
         $range = $request->range ?? '30_days'; 
@@ -140,8 +138,7 @@ class CompanyAnalyticsController extends Controller
      */
     public function getDeviceStats(Request $request)
     {
-        $user = $request->user();
-        $companyId = $user->company_id ?? $user->id;
+        $companyId = $this->currentCompany($request)->id;
 
         $cardIds = Card::where('company_id', $companyId)->pluck('id');
 
@@ -184,8 +181,7 @@ class CompanyAnalyticsController extends Controller
      */
     public function getLeadsHeatmap(Request $request): JsonResponse
     {
-        $user = $request->user();
-        $companyId = $user->company_id ?? $user->id;
+        $companyId = $this->currentCompany($request)->id;
 
         $data = Cache::remember("leads:heatmap:company:{$companyId}", 180, function () use ($companyId) {
             $cardIds = Card::where('company_id', $companyId)->pluck('id');
@@ -229,8 +225,7 @@ class CompanyAnalyticsController extends Controller
      */
     public function getTopEmployees(Request $request): JsonResponse
     {
-        $user = $request->user();
-        $companyId = $user->company_id ?? $user->id;
+        $companyId = $this->currentCompany($request)->id;
 
         $result = Cache::remember("analytics:top-employees:{$companyId}", 900, function () use ($companyId) {
             $nextRefreshAt = now()->addMinutes(15);

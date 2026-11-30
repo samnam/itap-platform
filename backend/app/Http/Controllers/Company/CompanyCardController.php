@@ -237,7 +237,7 @@ class CompanyCardController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $company = $request->user(); 
+        $company = $this->currentCompany($request);
         
         if (Card::where('company_id', $company->id)->where('type', 'COMPANY')->exists()) {
              return response()->json(['message' => 'Company card already exists'], 409);

@@ -12,7 +12,7 @@ class CompanyLocationController extends Controller
     public function index(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => $request->user()->locations
+            'data' => $this->currentCompany($request)->locations
         ]);
     }
 
@@ -27,7 +27,7 @@ class CompanyLocationController extends Controller
             'phone'           => 'nullable|string',
         ]);
 
-        $company = $request->user();
+        $company = $this->currentCompany($request);
 
         // If marked as headquarters, unset the flag for other locations
         if ($request->is_headquarters) {
@@ -44,7 +44,7 @@ class CompanyLocationController extends Controller
 
     public function update(Request $request, $id): JsonResponse
     {
-        $location = $request->user()->locations()->findOrFail($id);
+        $location = $this->currentCompany($request)->locations()->findOrFail($id);
 
         $request->validate([
             'name'            => 'sometimes|string|max:255',
@@ -57,7 +57,7 @@ class CompanyLocationController extends Controller
 
         // Handle headquarters logic during update
         if ($request->has('is_headquarters') && $request->is_headquarters) {
-            $request->user()->locations()
+            $this->currentCompany($request)->locations()
                 ->where('id', '!=', $id)
                 ->update(['is_headquarters' => false]);
         }
@@ -72,7 +72,7 @@ class CompanyLocationController extends Controller
 
     public function destroy(Request $request, $id): JsonResponse
     {
-        $request->user()->locations()->findOrFail($id)->delete();
+        $this->currentCompany($request)->locations()->findOrFail($id)->delete();
         return response()->json(['message' => 'Location deleted successfully']);
     }
 }

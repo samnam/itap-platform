@@ -97,8 +97,7 @@ class CardController extends Controller
      */
     public function getCompanyCards(Request $request): JsonResponse
     {
-        $user = $request->user();
-        $companyId = $user->company_id ?? $user->id;
+        $companyId = $this->currentCompany($request)->id;
 
         // 1. Initialize Query
         // Filter: Company cards assigned to users (exclude master company card)

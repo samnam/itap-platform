@@ -17,7 +17,7 @@ class CompanyStatisticsController extends Controller
      */
     public function getCardStats(Request $request, $card_number): JsonResponse
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
 
         // 1. Verify card ownership
         $card = Card::where('card_number', $card_number)
@@ -68,7 +68,7 @@ class CompanyStatisticsController extends Controller
      */
     public function getCompanyStats(Request $request): JsonResponse
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
 
         // 1. Retrieve all card IDs (Master + Employees) linked to this company
         $cardIds = Card::where('company_id', $company->id)->pluck('id');

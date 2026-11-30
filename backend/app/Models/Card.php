@@ -264,4 +264,27 @@ protected static function boot()
     {
         return $this->hasMany(CardHourlyStat::class, 'card_id');
     }
+
+    /**
+     * Whether $account may manage this card (links, details): its owner, the company it
+     * belongs to, or an admin employee of that company. User and company ids are compared
+     * only with their own kind: the two id ranges overlap.
+     */
+    public function isManageableBy(User|Company|null $account): bool
+    {
+        if ($account instanceof Company) {
+            return $this->company_id !== null && (int) $this->company_id === (int) $account->id;
+        }
+        if ($account instanceof User) {
+            if ($this->user_id !== null && (int) $this->user_id === (int) $account->id) {
+                return true;
+            }
+            $employee = $account->employee;
+
+            return $this->company_id !== null && $employee?->role === 'admin'
+                && (int) $employee->company_id === (int) $this->company_id;
+        }
+
+        return false;
+    }
 }

@@ -103,7 +103,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
         // --- Core User Info ---
         Route::get('/user', [ProfileController::class, 'index']);
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
-        Route::get('/company/analytics', [AnalyticsController::class, 'companyStats']);
         // --- Email Verification ---
         Route::post('/email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
             ->middleware(['throttle:6,1'])
@@ -117,7 +116,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         // ----------------------------------------------------
         
         
-        Route::prefix('/company')->group(function() {
+        Route::prefix('/company')->middleware('company')->group(function() {
 
             // Company Profile & Stats
             Route::controller(CompanyController::class)->group(function () {

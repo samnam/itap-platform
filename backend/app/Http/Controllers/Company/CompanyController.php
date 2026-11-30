@@ -19,7 +19,7 @@ class CompanyController extends Controller
             'logo' => ['required', 'image', 'mimes:jpeg,png,jpg,gif,svg', 'max:2048'],
         ]);
 
-        $company = $request->user();
+        $company = $this->currentCompany($request);
 
         if ($request->hasFile('logo')) {
             // Upload new logo (old logo is automatically deleted by the Company model trait on update)
@@ -38,7 +38,7 @@ class CompanyController extends Controller
 
     public function statistics(Request $request): JsonResponse
     {
-        $company = $request->user();
+        $company = $this->currentCompany($request);
 
         $analytics = DB::table('card_hourly_stats')
                         ->join('cards', 'card_hourly_stats.card_id', '=', 'cards.id')
@@ -142,7 +142,7 @@ class CompanyController extends Controller
     public function update(Request $request): JsonResponse
     {
         // 1. Get the authenticated Company directly
-        $company = $request->user(); 
+        $company = $this->currentCompany($request); 
 
         // 2. Validation
         $request->validate([

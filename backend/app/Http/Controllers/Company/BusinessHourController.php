@@ -15,7 +15,7 @@ class BusinessHourController extends Controller
     public function index(Request $request): JsonResponse
     {
         // Retrieve business hours
-        $hours = $request->user()->businessHours;
+        $hours = $this->currentCompany($request)->businessHours;
         
         return response()->json([
             'data' => $hours
@@ -42,7 +42,7 @@ class BusinessHourController extends Controller
             'hours.*.is_closed' => ['required', 'boolean'],
         ]);
 
-        $company = $request->user();
+        $company = $this->currentCompany($request);
 
         foreach ($request->hours as $hourData) {
             BusinessHour::updateOrCreate(

@@ -34,32 +34,33 @@ class CompanyAccessTest extends TestCase
             ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']);
     }
 
-    /** KNOWN ISSUE: an individual can read the analytics of the company with the same id. */
-    public function test_individual_reads_same_id_company_analytics(): void
+    /** FIXED (finding #27): individuals are refused on company routes; nothing is read or written. */
+    public function test_individuals_are_refused_on_company_routes(): void
     {
         [$user, $company] = $this->sameIdPair();
-        $this->makeEmployee($company);
+        $this->actingAs($user);
 
-        $res = $this->actingAs($user)->getJson('/api/company/analytics/overview')->assertOk();
-        $this->assertSame(1, $res->json('data.employees_count') ?? $res->json('employees_count'));
+        $this->getJson('/api/company/analytics/overview')->assertForbidden()
+            ->assertExactJson(['message' => 'Unauthorized: Only Company Owners or Admins can perform this action.']);
+        $this->postJson('/api/company/services', ['name' => 'Fake service'])->assertForbidden();
+        $this->postJson('/api/company/business-hours', ['hours' => $this->week()])->assertForbidden();
+        $this->getJson('/api/company/settings')->assertForbidden();
+
+        $this->assertSame(0, CompanyService::count());
+        $this->assertSame(0, BusinessHour::count());
     }
 
-    /** KNOWN ISSUE: an individual can add services to the company with the same id. */
-    public function test_individual_adds_service_to_same_id_company(): void
+    /** FIXED (finding #27): a company admin acts for their own company, not the company that shares their user id. */
+    public function test_company_admin_acts_for_their_own_company(): void
     {
-        [$user, $company] = $this->sameIdPair();
+        [$adminUser, $sameIdCompany] = $this->sameIdPair();
+        $employer = $this->makeCompany();
+        \App\Models\Employee::create(['user_id' => $adminUser->id, 'company_id' => $employer->id, 'role' => 'admin', 'status' => 'active']);
 
-        $this->actingAs($user)->postJson('/api/company/services', ['name' => 'Fake service'])->assertSuccessful();
-        $this->assertSame($company->id, (int) CompanyService::sole()->company_id);
-    }
+        $this->actingAs(User::find($adminUser->id))->postJson('/api/company/services', ['name' => 'Ours'])->assertSuccessful();
 
-    /** KNOWN ISSUE: an individual overwrites the same-id company's hours (the request then crashes with 500, after writing). */
-    public function test_individual_overwrites_same_id_company_hours(): void
-    {
-        [$user, $company] = $this->sameIdPair();
-
-        $this->actingAs($user)->postJson('/api/company/business-hours', ['hours' => $this->week()])->assertStatus(500);
-        $this->assertSame(7, BusinessHour::where('company_id', $company->id)->count());
+        $this->assertSame($employer->id, (int) CompanyService::sole()->company_id);
+        $this->assertNotSame($sameIdCompany->id, $employer->id);
     }
 
     public function test_company_account_manages_its_own_services_and_hours(): void
