@@ -4,7 +4,7 @@ Rebuild of the iTap dashboard and backend, to be hosted on MilesWeb (cPanel).
 
 | Folder | What | Stack | Staging URL |
 |---|---|---|---|
-| `backend/` | The original iTap API, being refactored (see `docs/REFACTOR_PLAN.md`) | Laravel 10 → upgrading, PHP 8.4, MySQL, Sanctum | `api-staging.itap.qa` |
+| `backend/` | The original iTap API, being refactored (see `docs/REFACTOR_PLAN.md`) | Laravel 12, PHP 8.3+, MySQL, Sanctum | `api-staging.itap.qa` |
 | `dashboard/` | One app for the super-admin panel and the company dashboard | React + TypeScript (Vite), React Query, Recharts, i18next (EN/AR) | `dashboard-staging.itap.qa` |
 | `docs/` | API contract, decisions, cutover plan | | |
 

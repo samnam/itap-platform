@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Company;
 
+use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 use App\Models\Employee;
 use App\Http\Controllers\Controller;
@@ -161,6 +162,22 @@ class CompanyController extends Controller
             'address' =>    ['sometimes', 'string', 'max:255'],
             'description' =>['sometimes', 'string', 'max:255'],
         ]);
+
+        // Sign-in details (email, password) belong to the company owner account: only that
+        // account may change them, and only with its current password.
+        $changesEmail = $request->has('email') && strcasecmp((string) $request->email, (string) $company->email) !== 0;
+        if ($request->filled('password') || $changesEmail) {
+            if (! $request->user() instanceof \App\Models\Company) {
+                return response()->json(['message' => 'Only the company account can change its email or password.'], 403);
+            }
+            $request->validate(['current_password' => ['required', 'string']]);
+            if (! Hash::check($request->current_password, $company->password)) {
+                return response()->json([
+                    'message' => 'The current password is incorrect.',
+                    'errors' => ['current_password' => ['The current password is incorrect.']],
+                ], 422);
+            }
+        }
 
         // 3. Build Dynamic Update Array
         $dataToUpdate = [];

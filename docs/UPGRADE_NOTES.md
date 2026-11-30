@@ -21,5 +21,17 @@ Branch: `phase2/laravel-upgrade`, merged to `main` when the full test suite pass
 
 ## Status
 
-- **Laravel 11:** done. 141 tests pass (`php artisan test`) on 11.57.2.
+- **Laravel 11:** done (11.57.2), merged to `main`.
+- **Laravel 12:** done (12.74.0, PHPUnit 11.5, Sanctum 4.5, Carbon 3). 142 tests pass.
 - **Redis optional:** analytics buffer is pluggable (`ANALYTICS_BUFFER=redis|database`), so MilesWeb plans without Redis work. Covered by `DatabaseAnalyticsBufferTest`.
+
+## Laravel 12 changes that touched this app
+
+| Area | Change | Action |
+|---|---|---|
+| `image` validation | SVG no longer counts as an image | Accepted: SVG logos could carry scripts. Logged in `API_CHANGES.md` |
+| `HasUuids` (Card) | New ids are UUIDv7 (time-ordered) | None: ids stay valid UUIDs, existing ids unchanged |
+| Local disk root | Default moved to `storage/app/private` | None: `config/filesystems.php` sets `storage/app` explicitly |
+| PHPUnit 11 | Attributes instead of doc-comment annotations | Tests already use attributes |
+
+Known advisory: `firebase/php-jwt` < 7 (CVE-2025-45769, low, disputed); v7 isn't allowed by `kreait/firebase-php` yet. Re-check when it is.

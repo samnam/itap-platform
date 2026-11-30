@@ -64,4 +64,27 @@ class DashboardEndpointsTest extends TestCase
             ->assertJsonPath('data.total', 1)
             ->assertJsonPath('data.data.0.user.id', $user->id);
     }
+
+    /** FIXED (finding #62): a company admin employee could take over the company login (email/password). */
+    public function test_company_sign_in_details_need_the_owner_and_current_password(): void
+    {
+        $company = $this->makeCompany(['password' => bcrypt('owner-secret-1')]);
+        $admin = $this->makeEmployee($company, [], ['role' => 'admin']);
+
+        $this->actingAs($admin->user)->putJson('/api/company/profile/info', ['password' => 'attacker-pass-1'])->assertForbidden();
+        $this->actingAs($admin->user)->putJson('/api/company/profile/info', ['email' => 'attacker@example.test'])->assertForbidden();
+        $this->actingAs($admin->user)->putJson('/api/company/profile/info', ['description' => 'Updated'])->assertOk();
+
+        $this->actingAs($company)->putJson('/api/company/profile/info', ['password' => 'new-secret-12'])
+            ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        $this->actingAs($company)->putJson('/api/company/profile/info', ['password' => 'new-secret-12', 'current_password' => 'wrong'])
+            ->assertUnprocessable();
+        $this->actingAs($company)->putJson('/api/company/profile/info', ['password' => 'new-secret-12', 'current_password' => 'owner-secret-1'])
+            ->assertOk();
+
+        $fresh = $company->fresh();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('new-secret-12', $fresh->password));
+        $this->assertSame($company->email, $fresh->email);
+        $this->assertSame('Updated', $fresh->description);
+    }
 }

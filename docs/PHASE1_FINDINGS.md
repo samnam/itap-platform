@@ -67,6 +67,7 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 59 | Low | Company employees | `PUT /api/company/employees/{id}/status` ignored the role (validated `roles`, stored nothing). | Accepts `role` (`admin`, `employee`, `manager`, `subscriber`); `roles` still accepted. | ✅ Fixed |
 | 60 | Low | Super admin | `GET /api/admin/cards` returned `data: {}` (query never run). | Paginated list (`per_page`, max 100). | ✅ Fixed |
 | 61 | Low | Review account | The `review-claimed-url` rate limiter was commented out; Laravel 10 silently used 60/min, Laravel 11 fails with 500. | Limiter defined again (3 per 30 minutes). | ✅ Fixed |
+| 62 | High | Company account | `PUT /api/company/profile/info` let any company **admin employee** change the company owner's sign-in email (then reset the password by email: account takeover), with no current password. Password changes crashed (missing import), so they never worked. | Email/password changes only by the company account itself, with `current_password`; password change works. | ✅ Fixed |
 
 ## Production actions (outside the code)
 
