@@ -1,0 +1,47 @@
+# Laravel queue worker (AI video + other queued jobs)
+#
+# Install (run as root):
+#   sudo cp deploy/systemd/laravel-queue.service /etc/systemd/system/laravel-queue.service
+#   sudo nano /etc/systemd/system/laravel-queue.service   # set User, Group, paths, PHP binary
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now laravel-queue.service
+#
+# Refresh 
+#   sudo cp /home/itap-backend/htdocs/app.itap.qa/deploy/systemd/laravel-queue.service /etc/systemd/system/laravel-queue.service
+#   sudo systemctl daemon-reload
+#    sudo systemctl restart laravel-queue.service
+#
+# Restart
+#   sudo systemctl restart laravel-queue.service
+#
+# Logs:
+#   sudo journalctl -u laravel-queue.service -f
+#
+# Requires: QUEUE_CONNECTION=database (or redis), migrated `jobs` table, QUEUE_RETRY_AFTER>=720 in .env
+
+[Unit]
+Description=Laravel queue worker (app.itap.qa)
+After=network.target mysql.service
+# If you use Docker for MySQL only, drop mysql.service from After=
+
+[Service]
+Type=simple
+User=itap-backend
+Group=itap-backend
+
+WorkingDirectory=/home/itap-backend/htdocs/app.itap.qa
+
+# Match QUEUE_CONNECTION: `database` or `redis` (not `sync`).
+# AI video responses can be large; 768M CLI limit is easy to hit. Match or exceed php-fpm if needed.
+# Use the same PHP binary as php-fpm (which php; readlink -f $(which php)).
+ExecStart=/usr/bin/php -d memory_limit=1536M artisan queue:work database --sleep=3 --tries=1 --timeout=660 --max-time=3600
+
+Restart=always
+RestartSec=5
+
+# Hardening (optional; relax if something legitimate fails)
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

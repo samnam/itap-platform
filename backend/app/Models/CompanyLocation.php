@@ -2,18 +2,24 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class CompanyLocation extends Model
 {
-    protected $table = 'company_locations';
+    use HasFactory;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'company_id',
+        'name',
+        'is_headquarters',
+        'address',
+        'city',
+        'country',
+        'phone'
+    ];
 
-    protected $hidden = ['company_id'];
-
-    protected function casts(): array
-    {
-        return ['headquarters' => 'boolean'];
-    }
+    protected $casts = [
+        'is_headquarters' => 'boolean',
+    ];
 }

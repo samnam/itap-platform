@@ -4,34 +4,60 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Order extends Model
 {
     use HasFactory;
 
-    public const STATUSES = ['pending', 'processing', 'shipped', 'completed', 'cancelled'];
+    protected $fillable = [
+        // 'product_id', // Removed for normalization
+        'varianse_id',
+        'user_id',
+        'qty',
+        'total_cost',
+        'address',
+        'status',          // Status: PENDING, SHIPPED, etc.
+        'out_for_delivery',
+        'delivered',
+        'email',
+        'phone_num',
+    ];
 
-    protected $guarded = ['id'];
+    // Relationships
 
-    protected function casts(): array
-    {
-        // Legacy shape: total_cost is a "49.00" string, flags are 0/1 integers.
-        return [
-            'total_cost' => 'decimal:2',
-            'qty' => 'integer',
-            'out_for_delivery' => 'integer',
-            'delivered' => 'integer',
-        ];
-    }
-
-    public function user(): BelongsTo
+    public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    public function variance(): BelongsTo
+    // Retrieve product through variant
+    public function varianse()
     {
-        return $this->belongsTo(ProductVariance::class, 'varianse_id');
+        return $this->belongsTo(Varianse::class, 'varianse_id');
+    }
+
+    // Assigned NFC tags (Many-to-Many via Pivot)
+    public function nfcTags()
+    {
+        return $this->belongsToMany(
+            NfcInventory::class, 
+            'order_nfc_tags',   // Pivot table name
+            'order_id', 
+            'nfc_inventory_id'
+        );
+    }
+
+    // Digital cards activated from this order
+    public function cards()
+    {
+        return $this->hasMany(Card::class, 'order_id');
+    }
+
+    // Helpers
+
+    // Access product easily: $order->product
+    public function getProductAttribute()
+    {
+        return $this->varianse ? $this->varianse->product : null;
     }
 }

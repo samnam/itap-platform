@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.itap.qa",
+      "sha256_cert_fingerprints": [
+        "f7:43:36:cb:62:72:2c:7f:f4:0a:e0:6c:7c:74:34:29:ae:9d:b8:0b:c7:f9:a0:3b:dd:9e:2f:23:05:ad:ab:45",
+        "48:81:B5:6A:AE:5E:DB:47:C5:C7:EF:90:56:9A:CC:7A:4C:30:4A:6E:D0:BC:30:A6:1C:69:59:8B:2C:CE:55:AB"
+      ]
+    }
+  }
+]

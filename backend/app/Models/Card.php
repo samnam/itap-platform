@@ -2,29 +2,263 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use App\Traits\DeletesMediaOnChange;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
 class Card extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory, SoftDeletes, HasUuids, DeletesMediaOnChange;
 
-    protected $guarded = ['id'];
+    protected static array $mediaAttributes = [
+        'profile_image' => 'public',
+        'cover_image'   => 'public',
+        'video_url'     => 'gcs',
+    ];
 
-    protected function casts(): array
+    // UUID Configuration
+    public $incrementing = false;
+    protected $keyType = 'string';
+    protected $guarded = [];
+
+    protected $fillable = [
+        'user_id',
+        'company_id',
+        'order_id',  
+        'card_number',
+        'full_name',
+        'phone_num',
+        'email',
+        'profile_image',
+        'cover_image',
+        'video_url',
+        'type',
+        'status',
+        'is_primary',
+        'contacts_count',
+        'bio',
+        'company_name',
+        'position',
+        'theme_id',
+        'color_scheme',
+        'is_used_ai_extracted',
+        'is_used_ai_animated_image',
+        'settings'
+    ];
+
+    protected $casts = [
+        'is_primary' => 'boolean',
+        'is_used_ai_extracted' => 'boolean',
+        'is_used_ai_animated_image' => 'boolean',
+        'settings' => 'array',
+        'contacts_count' => 'integer',
+    ];
+
+    protected $appends = ['profile_image_url', 'video_id', 'animation_status', 'animation_error'];
+
+    // // Boot Logic
+    // protected static function boot()
+    // {
+    //     parent::boot();
+
+    //     static::creating(function ($model) {
+    //         if (empty($model->id)) {
+    //             $model->id = (string) Str::uuid();
+    //         }
+    //     });
+
+    //     static::creating(function ($card) {
+    //         // Logic: Limit cards per user and auto-increment number
+    //         $maxCardsAllowed = 2;
+    //         $currentCount = Card::where('user_id', $card->user_id)->count();
+
+    //         if ($currentCount >= $maxCardsAllowed) {
+    //             // abort(403, 'Max cards reached'); // Uncomment to enable limit
+    //         }
+
+    //         $lastNumber = Card::where('user_id', $card->user_id)->max('card_number');
+    //         $card->card_number = $lastNumber ? $lastNumber + 1 : 1;
+    //         $card->is_primary = $lastNumber ? 0 : 1;
+    //     });
+        
+    //     // Automatically include leads count as contacts_count when fetching cards
+    //     static::addGlobalScope('contacts_count', function (Builder $builder) {
+    //         $builder->withCount(['leads as contacts_count']);
+    //     });
+    // }
+
+
+protected static function boot()
     {
-        return ['is_primary' => 'boolean', 'profile' => 'array'];
+        parent::boot();
+
+        // 1. UUID Generation
+        static::creating(function ($model) {
+            if (empty($model->id)) {
+                $model->id = (string) \Illuminate\Support\Str::uuid();
+            }
+        });
+        
+        // 2. Card Logic (Numbering & Primary)
+        static::creating(function ($card) {
+            
+            // A. Determine Counting Scope
+            // If Company Master Card (Type=COMPANY or CompanyID exists without UserID) -> Count against Company
+            // Otherwise (Employee or Personal) -> Count against User
+            if ($card->type === 'COMPANY' || ($card->company_id && empty($card->user_id))) {
+                $scopeCol = 'company_id';
+                $scopeId  = $card->company_id;
+            } else {
+                $scopeCol = 'user_id';
+                $scopeId  = $card->user_id;
+            }
+
+            // B. Find highest number (Concurrency Safe)
+            // Uses lockForUpdate to prevent race conditions
+            $query = Card::where($scopeCol, $scopeId);
+            $lastNumber = $query->lockForUpdate()->max('card_number');
+
+            // C. Assign Next Card Number
+            $card->card_number = $lastNumber ? $lastNumber + 1 : 1;
+
+            // D. Set Primary Status
+            // Force primary if it is the first card for this scope
+            if (!$lastNumber) {
+                $card->is_primary = true;
+            } 
+            // Default to false if not explicitly set
+            elseif (!isset($card->is_primary)) {
+                $card->is_primary = false;
+            }
+        });
+
+        // 3. Global Scope (Contacts Count)
+        static::addGlobalScope('contacts_count', function (\Illuminate\Database\Eloquent\Builder $builder) {
+            $builder->withCount(['leads as contacts_count']);
+        });
     }
 
-    public function user(): BelongsTo
+
+    // Relationships
+
+    public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    public function company(): BelongsTo
+    public function company()
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function order()
+    {
+        return $this->belongsTo(Order::class);
+    }
+
+    // Physical NFC Tag relationship
+    public function nfcTag()
+    {
+        if ($this->type === 'COMPANY' || ($this->company_id && !$this->user_id)) {
+            return $this->hasOne(NfcInventory::class, 'company_id', 'company_id');
+        }
+
+        return $this->hasOne(NfcInventory::class, 'user_id', 'user_id');
+    }
+
+    // Accessors
+    public function getProfileImageUrlAttribute()
+    {
+        $image = $this->profile_image;
+        if (!$image) return null;
+        if (Str::startsWith($image, ['http://', 'https://'])) return $image;
+        return asset('storage/' . $image);
+    }
+    /**
+     * Get the latest animation status from AI requests.
+     */
+    public function getAnimationStatusAttribute()
+    {
+        return $this->aiAutomationRequests()
+            ->where('type', 'animation')
+            ->latest()
+            ->first()?->status;
+    }
+
+    /**
+     * Get the latest animation error from AI requests.
+     */
+    public function getAnimationErrorAttribute()
+    {
+        return $this->aiAutomationRequests()
+            ->where('type', 'animation')
+            ->latest()
+            ->first()?->error;
+    }
+
+    // Video ID Accessor
+    protected function videoId(): Attribute
+    {
+        return Attribute::make(
+            get: function () {
+                if (!$this->video_url) return null;
+                preg_match('/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/', $this->video_url, $matches);
+                return $matches[1] ?? null;
+            }
+        );
+    }
+
+    public function links()
+    {
+        return $this->hasMany(ProfileLink::class)->orderBy('order', 'asc');
+    }
+
+    public function card()
+    {
+        return $this->belongsTo(Card::class);
+    }
+
+
+    public function aiAutomationRequests()
+    {
+        return $this->hasMany(AiAutomationRequest::class);
+    }
+
+    /**
+     * Leads (contacts) collected for this card.
+     */
+    public function leads()
+    {
+        return $this->hasMany(Lead::class);
+    }
+
+    /**
+     * Create a default empty card for a newly registered user.
+     * Uses user name and profile image. Single source of truth for all registration flows.
+     */
+    public static function createDefaultForUser(User $user): self
+    {
+        $parts = array_filter([$user->fName ?? null, $user->mName ?? null, $user->lName ?? null]);
+        $fullName = trim(implode(' ', $parts)) ?: 'User';
+
+        return static::create([
+            'user_id'       => $user->id,
+            'full_name'     => $fullName,
+            'email'         => $user->email,
+            'phone_num'     => $user->phone_num ?? null,
+            'profile_image' => $user->profile_image ?? null,
+            'type'          => 'PERSONAL',
+            'status'        => 'ACTIVE',
+            'theme_id'      => 'MODERN',
+        ]);
+    }
+    public function hourlyStats()
+    {
+        return $this->hasMany(CardHourlyStat::class, 'card_id');
     }
 }

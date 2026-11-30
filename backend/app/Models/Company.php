@@ -2,101 +2,174 @@
 
 namespace App\Models;
 
-use App\Support\Storage as ItapStorage;
+use App\Traits\DeletesMediaOnChange;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use App\Notifications\VerifyEmailWithOtp;
+use Illuminate\Support\Str;
+use App\Models\CompanyStatistic;
 
-class Company extends Model
-{
-    use HasFactory;
+class Company extends Authenticatable implements MustVerifyEmail{
+    use HasApiTokens, HasFactory, Notifiable, DeletesMediaOnChange;
 
-    protected $guarded = ['id'];
+    protected static array $mediaAttributes = [
+        'logo' => 'public',
+    ];
 
-    protected $hidden = ['owner_user_id'];
+    protected $fillable = [
+        'name',
+        'email',
+        'website',
+        'password',
+        'logo',
+        'employees_size',
+        'main_reason',
+        'booked_date',
+        'slug',
 
-    protected $appends = ['logo_url'];
+        'industry',
+        'phone_num',
+        'address',
+        'description',
 
-    protected function casts(): array
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected $casts = [
+        'password' => 'hashed',
+    ];
+
+    protected static function boot()
     {
-        // Legacy API returns these two as plain "Y-m-d H:i:s" strings.
-        return [
-            'email_verified_at' => 'datetime:Y-m-d H:i:s',
-            'booked_date' => 'datetime:Y-m-d H:i:s',
-        ];
+        parent::boot();
+
+        static::deleting(function (Company $company) {
+            // 1. Prevent deletion if company still has employees
+            if ($company->employees()->exists()) {
+                throw new \Illuminate\Database\Eloquent\ModelNotFoundException(
+                    'Cannot delete company: there are still employees assigned to this company. Remove all employees first.'
+                );
+            }
+
+            // 2. Nullify NfcInventory references instead of cascade-deleting them
+            NfcInventory::where('company_id', $company->id)->update([
+                'company_id' => null,
+                'status'     => 'IN_STOCK',
+            ]);
+
+            // 3. Force-delete all company cards (triggers DeletesMediaOnChange for image cleanup)
+            $company->cards()->withTrashed()->get()->each->forceDelete();
+        });
     }
 
-    /** Legacy API returns both `logo` and `logo_url` as absolute URLs. */
-    public function getLogoAttribute($value): ?string
-    {
-        return ItapStorage::url($value);
-    }
-
-    public function getLogoUrlAttribute(): ?string
-    {
-        return $this->logo;
-    }
-
-    public function owner(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'owner_user_id');
-    }
-
-    public function employees(): HasMany
-    {
-        return $this->hasMany(Employee::class);
-    }
-
-    public function departments(): HasMany
+    public function departments()
     {
         return $this->hasMany(Department::class);
     }
 
-    public function locations(): HasMany
+    public function employees()
     {
-        return $this->hasMany(CompanyLocation::class);
+        return $this->hasMany(Employee::class);
+    }
+    protected function logo(): \Illuminate\Database\Eloquent\Casts\Attribute
+    {
+        return \Illuminate\Database\Eloquent\Casts\Attribute::make(
+            get: fn ($value) => $value ? asset('storage/' . $value) : null,
+        );
     }
 
-    public function services(): HasMany
+
+    public function sendEmailVerificationNotification()
+    {
+        $code = rand(100000, 999999);
+
+        OtpCode::updateOrCreate(
+            ['company_id' => $this->id, 'type' => 'email_verification'],
+            [
+                'otp_code' => $code,
+                'user_id' => null, 
+                'expires_at' => now()->addMinutes(10)
+            ]
+        );
+        \Log::info('Sending OTP to company: ' . $this->id . ' with code: ' . $code);
+        $this->notify(new VerifyEmailWithOtp($code));
+    }
+
+    public function businessHours()
+    {
+        return $this->hasMany(BusinessHour::class);
+    }
+    public function services()
     {
         return $this->hasMany(CompanyService::class)->orderBy('sort_order');
     }
+    public function locations()
+    {
+        return $this->hasMany(CompanyLocation::class);
+    }
+    public function certifications()
+    {
+        return $this->hasMany(CompanyCertification::class);
+    }
+    public function settings()
+    {
+        return $this->hasOne(CompanySetting::class);
+    }
+    public function getLogoUrlAttribute()
+    {
+        return $this->logo ? asset( $this->logo) : null; 
+    }
 
-    public function media(): HasMany
+    protected $appends = ['logo_url'];
+
+    public function media()
     {
         return $this->hasMany(CompanyMedia::class);
     }
 
-    public function businessHours(): HasMany
-    {
-        return $this->hasMany(BusinessHour::class);
-    }
-
-    public function leads(): HasMany
-    {
-        return $this->hasMany(Lead::class);
-    }
-
-    public function nfcTags(): HasMany
-    {
-        return $this->hasMany(NfcTag::class);
-    }
-
-    public function settings(): HasOne
-    {
-        return $this->hasOne(CompanySetting::class);
-    }
-
-    /** Settings row, created with defaults on first access. */
-    public function settingsOrDefault(): CompanySetting
-    {
-        return $this->settings()->firstOrCreate([]);
-    }
-
-    public function cards(): HasMany
+    public function cards()
     {
         return $this->hasMany(Card::class);
+    }
+    public function statistics()
+    {
+        return $this->hasOne(CompanyStatistic::class);
+    }
+
+    /**
+     * Build a unique slug from the company name (REGEXP-based suffix numbering).
+     */
+    public static function generateUniqueSlug(string $name, ?int $companyId = null): string
+    {
+        $slug = Str::slug($name);
+        if (empty($slug)) {
+            $slug = preg_replace('/\s+/u', '-', trim($name));
+        }
+        if (empty($slug)) {
+            $slug = 'company-' . Str::random(6);
+        }
+
+        $similarSlugs = static::where('slug', 'REGEXP', "^{$slug}(-[0-9]+)?$")
+            ->when($companyId, fn ($q) => $q->where('id', '!=', $companyId))
+            ->pluck('slug');
+
+        if ($similarSlugs->isEmpty()) {
+            return $slug;
+        }
+
+        $maxNumber = $similarSlugs->map(function ($existingSlug) use ($slug) {
+            $number = str_replace($slug . '-', '', $existingSlug);
+
+            return is_numeric($number) ? (int) $number : 0;
+        })->max();
+
+        return $slug . '-' . ($maxNumber + 1);
     }
 }

@@ -2,28 +2,33 @@
 
 namespace App\Models;
 
-use App\Support\Storage;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class CompanyMedia extends Model
 {
-    protected $table = 'company_media';
+    use HasFactory;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'company_id',
+        'type',
+        'file_path',
+        'file_name',
+        'file_size',
+        'extension'
+    ];
 
-    protected $hidden = ['company_id', 'path'];
-
+    // Accessor: Returns full file URL
     protected $appends = ['url'];
 
-    public const TYPES = ['photo', 'video', 'document'];
-
-    protected function casts(): array
+    public function getUrlAttribute()
     {
-        return ['size' => 'integer'];
+        return asset('storage/' . $this->file_path);
     }
 
-    public function getUrlAttribute(): ?string
+    public function company()
     {
-        return Storage::url($this->path);
+        return $this->belongsTo(Company::class);
     }
 }

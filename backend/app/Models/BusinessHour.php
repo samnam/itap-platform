@@ -2,20 +2,24 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class BusinessHour extends Model
 {
-    protected $table = 'business_hours';
+    use HasFactory;
 
-    protected $guarded = ['id'];
+    protected $fillable = [
+        'company_id',
+        'day',
+        'start_time',
+        'end_time',
+        'break_start', 
+        'break_end',   
+        'is_closed'
+    ];
 
-    public const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-
-    protected $hidden = ['id', 'company_id', 'created_at', 'updated_at'];
-
-    protected function casts(): array
-    {
-        return ['is_closed' => 'boolean'];
-    }
+    protected $casts = [
+        'is_closed' => 'boolean',
+    ];
 }
