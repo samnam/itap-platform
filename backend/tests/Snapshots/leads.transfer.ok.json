@@ -1,0 +1,7 @@
+{
+    "status": 200,
+    "body": {
+        "message": "Successfully transferred 1 lead(s) to B.",
+        "transferred": 1
+    }
+}

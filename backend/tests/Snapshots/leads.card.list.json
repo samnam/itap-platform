@@ -1,0 +1,20 @@
+{
+    "status": 200,
+    "body": [
+        {
+            "id": "<int-id>",
+            "card_id": "<uuid>",
+            "name": "Visitor",
+            "email": "visitor@example.test",
+            "phone": "+97455555555",
+            "company": null,
+            "notes": null,
+            "latitude": null,
+            "longitude": null,
+            "connected_with": "Card Slug",
+            "connected_email": null,
+            "created_at": "<datetime>",
+            "updated_at": "<datetime>"
+        }
+    ]
+}
