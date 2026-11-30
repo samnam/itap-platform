@@ -57,21 +57,22 @@ class LeadsDashboardTest extends TestCase
         $this->getJson("/api/cards/{$victimCard->id}/leads/export?format=vcf")->assertNotFound();
     }
 
-    /** KNOWN ISSUE (critical): any signed-in user can read any card's leads; card ids are public on profiles. */
-    public function test_anyone_signed_in_reads_any_cards_leads(): void
+    /** FIXED (finding #30): only people who may manage a card can read its leads. */
+    public function test_strangers_cannot_read_a_cards_leads(): void
     {
         $victim = $this->makeUser(['profile_url_slug' => 'victim']);
         $victimCard = $this->makeCard($victim);
         $this->lead($victimCard, ['email' => 'secret-contact@example.test']);
 
         $cardId = $this->getJson('/api/victim')->json('id'); // public profile reveals the card id
-        $res = $this->actingAs($this->makeUser())->getJson("/api/cards/{$cardId}/leads")->assertOk();
+        $res = $this->actingAs($this->makeUser())->getJson("/api/cards/{$cardId}/leads");
 
-        $this->assertSame('secret-contact@example.test', $res->json('0.email'));
+        $this->assertMatchesSnapshot($res, 'leads.card.denied');
+        $this->assertStringNotContainsString('secret-contact', $res->getContent());
     }
 
-    /** KNOWN ISSUE: a company account gets the leads of the individual user with the same id. */
-    public function test_company_reads_leads_of_user_with_same_id(): void
+    /** FIXED (finding #31): a company account no longer gets the leads of the user with the same id. */
+    public function test_company_does_not_get_leads_of_user_with_same_id(): void
     {
         $victim = $this->makeUser();
         $this->lead($this->makeCard($victim), ['email' => 'secret-contact@example.test']);
@@ -79,7 +80,7 @@ class LeadsDashboardTest extends TestCase
         $company->forceFill(['id' => $victim->id])->save();
 
         $res = $this->actingAs(Company::find($victim->id))->getJson('/api/cards/leads/all')->assertOk();
-        $this->assertSame('secret-contact@example.test', $res->json('0.email'));
+        $this->assertSame([], $res->json());
     }
 
     public function test_company_lists_all_company_leads_and_transfers_them(): void
@@ -98,23 +99,35 @@ class LeadsDashboardTest extends TestCase
         $this->assertSame($cardB->id, $lead->fresh()->card_id);
     }
 
-    /** KNOWN ISSUE: company admins (employees) are always refused on company leads (code reads a missing users.company_id). */
-    public function test_company_admin_is_refused_company_leads(): void
+    /** FIXED (finding #32): company admins can see their company's leads (were always refused). */
+    public function test_company_admin_sees_company_leads(): void
     {
         $company = $this->makeCompany();
         $admin = $this->makeEmployee($company, [], ['role' => 'admin']);
+        $staff = $this->makeEmployee($company);
+        $this->lead(Card::create(['user_id' => $staff->user_id, 'company_id' => $company->id, 'full_name' => 'S', 'type' => 'EMPLOYEE']));
 
-        $this->actingAs($admin->user)->getJson('/api/company/leads/all')->assertForbidden();
+        $this->assertCount(1, $this->actingAs($admin->user)->getJson('/api/company/leads/all')->assertOk()->json());
     }
 
-    /** KNOWN ISSUE: visitor-typed names are exported unescaped: line breaks inject vCard fields. */
-    public function test_vcf_export_lets_visitor_input_inject_fields(): void
+    /** FIXED (finding #33): visitor text can't add vCard fields. */
+    public function test_vcf_export_escapes_visitor_input(): void
     {
         $user = $this->makeUser();
         $card = $this->makeCard($user);
         $this->lead($card, ['name' => "Eve\r\nURL:https://phish.example"]);
 
         $vcf = $this->actingAs($user)->get("/api/cards/{$card->id}/leads/export?format=vcf")->assertOk()->getContent();
-        $this->assertStringContainsString("\r\nURL:https://phish.example\r\n", $vcf);
+        $this->assertStringNotContainsString("\r\nURL:", $vcf);
+        $this->assertStringContainsString('FN:Eve\\nURL:https://phish.example', $vcf);
+    }
+
+    /** FIXED (finding #33): visitor text starting with = + - @ stays plain text in the Excel export. */
+    public function test_excel_export_neutralises_formulas(): void
+    {
+        $this->assertSame("'=HYPERLINK(\"https://phish.example\")", \App\Exports\LeadsExport::cell('=HYPERLINK("https://phish.example")'));
+        $this->assertSame("'+97455555555", \App\Exports\LeadsExport::cell('+97455555555'));
+        $this->assertSame('Mona', \App\Exports\LeadsExport::cell('Mona'));
+        $this->assertNull(\App\Exports\LeadsExport::cell(null));
     }
 }

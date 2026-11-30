@@ -35,6 +35,10 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 27 | **Critical** | Company routes | No company check on `/api/company/*`; many endpoints used the signed-in account's id as the company id, so user #N could read company #N's analytics/stats and write its services, certifications, hours and settings (companies 1-13 all share ids with real users). | `company` middleware on the whole group (company account or company admin only); endpoints use the resolved company. | ✅ Fixed |
 | 28 | Medium | Profile links | Any value accepted as a link, incl. `javascript:`/`data:` URLs shown as buttons on public profiles. | Refuse script-carrying schemes; deep links (`whatsapp:`, `tel:`) still allowed. | ✅ Fixed |
 | 29 | Low | Dead code | `GET /api/company/analytics` pointed at a missing method (always 500); `CompanyController::updateEmployeeData` is unrouted. | Route removed; dead method to clean up later. | ✅ Route removed |
+| 30 | **Critical** | Leads | `GET /api/cards/{cardId}/leads` returned any card's leads to any signed-in user; card ids are shown on every public profile, so anyone could download anyone's contacts. | Only the card's owner, company or company admins (404 otherwise). | ✅ Fixed |
+| 31 | High | Leads | Leads list, manual add, edit, delete and export looked up cards by `user_id = signed-in id`, so company #N got user #N's leads. | Account-type aware card ownership. | ✅ Fixed |
+| 32 | Medium | Company leads | Company leads list and transfer read a non-existent `users.company_id`: company admins were always refused. | Use the company resolved by the `company` middleware. | ✅ Fixed |
+| 33 | Medium | Exports | Visitor-typed lead text exported raw: line breaks injected vCard fields; `=`/`+`/`-`/`@` became Excel formulas. | vCard escaping; apostrophe prefix in Excel. | ✅ Fixed |
 
 ## Hosting implications (MilesWeb)
 
@@ -56,7 +60,8 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | Google/Apple sign-in | ✅ |
 | Profile links | ✅ |
 | Company route access | ✅ |
-| Leads dashboard, profile and notifications | next |
+| Leads dashboard | ✅ |
+| Profile, notifications, account deletion | next |
 | Company dashboard | to do |
 | Super admin, orders, products | to do |
 | AI features, Wallet passes | to do |

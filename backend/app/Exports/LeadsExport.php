@@ -45,12 +45,25 @@ class LeadsExport implements FromCollection, WithHeadings, WithMapping
     public function map($lead): array
     {
         return [
-            $lead->name,
-            $lead->email,
-            $lead->phone,
-            $lead->connected_with,
-            $lead->connected_email,
+            self::cell($lead->name),
+            self::cell($lead->email),
+            self::cell($lead->phone),
+            self::cell($lead->connected_with),
+            self::cell($lead->connected_email),
             $lead->created_at->format('Y-m-d H:i'),
         ];
+    }
+
+    /**
+     * Lead fields are typed by visitors. Text starting with = + - @ (or tab/CR) would be run
+     * as a spreadsheet formula, so it's prefixed with an apostrophe to stay plain text.
+     */
+    public static function cell(?string $value): ?string
+    {
+        if ($value !== null && $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

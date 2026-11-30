@@ -4,6 +4,9 @@ Every change to request or response formats made during the refactor, so the Flu
 
 | Date | Endpoint | Change | Client action |
 |---|---|---|---|
+| 2026-11-30 | `GET /api/cards/{cardId}/leads` | Only the card's owner, its company, or that company's admins; others get **404** `{"message": "Card not found or access denied"}` (was 200 with the leads). | None for owners. |
+| 2026-11-30 | `GET /api/cards/leads/all` and manual/edit/delete/export lead routes, as a **company account** | Now use the company's own cards (previously, wrongly, the cards of the user with the same id). | Company dashboard: use `/api/company/leads/all` for all company leads. |
+| 2026-11-30 | Lead exports (`format=vcf` / `excel`) | vCard values escaped per RFC 6350; Excel cells starting with `=`, `+`, `-`, `@` are prefixed with `'` (shown as plain text). | None. |
 | 2026-11-30 | All `/api/company/*` (signed-in) | Only company accounts and employees with role `admin` are let in; everyone else gets **403** `{"message": "Unauthorized: Only Company Owners or Admins can perform this action."}`. Company admins now act for **their own** company on every endpoint (some previously used their user id as the company id). | None for company accounts. Company-admin users may see their real company's data where they saw nothing or the wrong data before. |
 | 2026-11-30 | `GET /api/company/analytics` | Removed (it always returned 500). Use `/api/company/analytics/overview` etc. | Remove any call to it. |
 | 2026-11-30 | `/api/profile/links` (all) | Access only for the card's owner, its company, or that company's admins (**403** otherwise). Link values with `javascript:`, `data:`, `vbscript:` or `file:` are refused with **422** `{"message": "This link type is not allowed.", ...}`. Max 2048 characters. | Show validation errors. |

@@ -1,0 +1,6 @@
+{
+    "status": 404,
+    "body": {
+        "message": "Card not found or access denied"
+    }
+}

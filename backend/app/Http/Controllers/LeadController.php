@@ -23,14 +23,19 @@ class LeadController extends Controller
      */
     public function getCardLeads(Request $request, $cardId)
     {
-        $leads = Lead::where('card_id', $cardId)->latest()->get();
+        $card = Card::find($cardId);
+        if (!$card || !$card->isManageableBy($request->user())) {
+            return response()->json(['message' => 'Card not found or access denied'], 404);
+        }
+
+        $leads = Lead::where('card_id', $card->id)->latest()->get();
 
         return response()->json($leads);
     }
 
     public function getAllLeads(Request $request)
     {
-        $cardIds = Card::where('user_id', $request->user()->id)->pluck('id');
+        $cardIds = $this->ownedCards($request->user())->pluck('id');
         $leads = Lead::whereIn('card_id', $cardIds)->latest()->get();
 
         return response()->json($leads);
@@ -113,8 +118,8 @@ class LeadController extends Controller
 
         try {
             // Ensure security: Card must belong to the user
-            $card = Card::where('id', $cardId)
-                ->where('user_id', $request->user()->id)
+            $card = $this->ownedCards($request->user())
+                ->where('id', $cardId)
                 ->firstOrFail();
 
             $latitude = $validated['latitude'] ?? null;
@@ -163,8 +168,8 @@ class LeadController extends Controller
 
         try {
             // 2. Verify Card Ownership
-            $card = Card::where('id', $cardId)
-                ->where('user_id', $request->user()->id)
+            $card = $this->ownedCards($request->user())
+                ->where('id', $cardId)
                 ->firstOrFail();
 
             // 3. Verify Lead belongs to this Card
@@ -193,8 +198,8 @@ class LeadController extends Controller
     {
         try {
             // 1. Verify Card Ownership
-            $card = Card::where('id', $cardId)
-                ->where('user_id', $request->user()->id)
+            $card = $this->ownedCards($request->user())
+                ->where('id', $cardId)
                 ->firstOrFail();
 
             // 2. Verify Lead belongs to this Card
@@ -229,8 +234,8 @@ class LeadController extends Controller
 
         try {
             // 2. Security Check
-            $card = Card::where('id', $cardId)
-                ->where('user_id', $request->user()->id)
+            $card = $this->ownedCards($request->user())
+                ->where('id', $cardId)
                 ->firstOrFail();
 
             $format = $request->query('format');
@@ -258,17 +263,8 @@ class LeadController extends Controller
      */
     public function getCompanyAllLeads(Request $request)
     {
-        $user = $request->user();
-        $companyId = null;
-
-        // 1. Identify Requester Scope (Company Account or Company Employee)
-        if ($user instanceof Company) {
-            $companyId = $user->id;
-        } elseif ($user instanceof User && $user->company_id) {
-            $companyId = $user->company_id;
-        } else {
-            return response()->json(['message' => 'Unauthorized access to company data.'], 403);
-        }
+        // Company account or company admin, resolved by the `company` middleware.
+        $companyId = $this->currentCompany($request)->id;
 
         // 2. Validate proximity params when lat/lng provided
         $useProximity = $request->has('lat') && $request->has('lng');
@@ -336,16 +332,8 @@ class LeadController extends Controller
      */
     public function transferLeads(Request $request)
     {
-        $user = $request->user();
-        $companyId = null;
-
-        if ($user instanceof Company) {
-            $companyId = $user->id;
-        } elseif ($user instanceof User && $user->company_id) {
-            $companyId = $user->company_id;
-        } else {
-            return response()->json(['message' => 'Unauthorized access to company data.'], 403);
-        }
+        // Company account or company admin, resolved by the `company` middleware.
+        $companyId = $this->currentCompany($request)->id;
 
         $validated = $request->validate([
             'lead_ids'       => 'required|array',
@@ -408,17 +396,17 @@ class LeadController extends Controller
         foreach ($leads as $lead) {
             $vcfContent .= "BEGIN:VCARD\r\n";
             $vcfContent .= "VERSION:3.0\r\n";
-            $vcfContent .= "FN:" . $lead->name . "\r\n";
-            $vcfContent .= "N:;" . $lead->name . ";;;\r\n";
+            $vcfContent .= "FN:" . $this->vcfEscape($lead->name) . "\r\n";
+            $vcfContent .= "N:;" . $this->vcfEscape($lead->name) . ";;;\r\n";
             
             if ($lead->email) {
-                $vcfContent .= "EMAIL;TYPE=INTERNET:" . $lead->email . "\r\n";
+                $vcfContent .= "EMAIL;TYPE=INTERNET:" . $this->vcfEscape($lead->email) . "\r\n";
             }
             if ($lead->phone) {
-                $vcfContent .= "TEL;TYPE=CELL:" . $lead->phone . "\r\n";
+                $vcfContent .= "TEL;TYPE=CELL:" . $this->vcfEscape($lead->phone) . "\r\n";
             }
             if ($lead->connected_with) {
-                $vcfContent .= "NOTE:Connected via " . $lead->connected_with . "\r\n";
+                $vcfContent .= "NOTE:Connected via " . $this->vcfEscape($lead->connected_with) . "\r\n";
             }
             
             $vcfContent .= "END:VCARD\r\n";
@@ -476,5 +464,19 @@ class LeadController extends Controller
                 \Log::warning('Analytics buffer unavailable; lead event not counted: '.$e->getMessage());
             }
         });
+    }
+
+    /** Cards whose leads the account owns: a user's cards, or a company's own (non-employee) cards. */
+    private function ownedCards(User|Company $account)
+    {
+        return $account instanceof Company
+            ? Card::where('company_id', $account->id)->whereNull('user_id')
+            : Card::where('user_id', $account->id);
+    }
+
+    /** vCard text value (RFC 6350 3.4): escape \ , ; and turn line breaks into \n so input can't add fields. */
+    private function vcfEscape(?string $value): string
+    {
+        return str_replace(["\\", ',', ';', "\r\n", "\r", "\n"], ['\\\\', '\\,', '\\;', '\\n', '\\n', '\\n'], (string) $value);
     }
 }
