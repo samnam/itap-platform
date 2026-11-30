@@ -423,9 +423,24 @@ class AiAutomationController extends Controller
         }
 
         // Check if there's already a request processing or if limit reached
-        $existingRequests = AiAutomationRequest::where('card_id', $card->id)
-            ->where('type', 'animation')
-            ->get();
+        // Cost controls: video generation is billed per second of output.
+        if (AiAutomationRequest::where('card_id', $card->id)->where('type', 'animation')->where('status', 'processing')->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An animation for this card is already being created.',
+            ], 409);
+        }
+
+        $todayForUser = AiAutomationRequest::where('type', 'animation')
+            ->where('created_at', '>=', now()->startOfDay())
+            ->whereIn('card_id', \Illuminate\Support\Facades\DB::table('cards')->where('user_id', $user->id)->select('id'))
+            ->count();
+        if ($todayForUser >= (int) config('itap.ai.animations_per_day', 3)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Daily animation limit reached. Please try again tomorrow.',
+            ], 429);
+        }
 
         // if ($existingRequests->where('status', 'processing')->first()) {
         //     return response()->json([

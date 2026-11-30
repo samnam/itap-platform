@@ -4,6 +4,8 @@ Every change to request or response formats made during the refactor, so the Flu
 
 | Date | Endpoint | Change | Client action |
 |---|---|---|---|
+| 2026-11-30 | `POST /api/ai/animate_card_image` | **409** `{"success": false, "message": "An animation for this card is already being created."}` while one is processing; **429** `{"success": false, "message": "Daily animation limit reached. Please try again tomorrow."}` after the daily limit (default 3/user). | Show the message; disable the button while processing. |
+| 2026-11-30 | `POST /api/ai/extract_card_info_from_image`, `/api/ai/extract_contact_from_image` | 20 requests per hour per user (**429**). | Show the message. |
 | 2026-11-30 | `POST /api/company/cards/issue` | Tag must belong to the company: otherwise **404** `{"message": "NFC tag not found"}`. | None. |
 | 2026-11-30 | `POST /api/company/nfc-tags/assign` | `user_id` must be an employee of the company (**422**); blacklisted/lost/suspended tags: **400** `{"message": "This NFC tag is not available."}`. | Show validation errors. |
 | 2026-11-30 | `DELETE /api/company/employees/{id}` | If the person has their own account (cards outside the company), they're **unlinked** instead of deleted: message `"Employee removed from the company. Their personal account was kept."`. | Show the message. |

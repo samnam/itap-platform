@@ -352,8 +352,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('/statistics', [UserStatisticsController::class, 'getUserStats']);
 
         Route::controller(AiAutomationController::class)->prefix('ai')->middleware('individual')->group(function (){
-            Route::post('/extract_card_info_from_image', 'extract_card_info_from_image');   
-            Route::post('/extract_contact_from_image', 'extract_contact_from_image');  
+            // Image reading calls a paid model: 20 per hour per user.
+            Route::post('/extract_card_info_from_image', 'extract_card_info_from_image')->middleware('throttle:20,60');
+            Route::post('/extract_contact_from_image', 'extract_contact_from_image')->middleware('throttle:20,60');
             Route::post('/animate_card_image', 'animate_card_image');  
             Route::post('/upload_card_video', 'upload_card_video');  
             Route::post('/remove_animation', 'remove_animation');

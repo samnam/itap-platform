@@ -58,12 +58,13 @@ Severity: **High** = data loss, data corruption or a security hole. **Medium** =
 | 50 | Medium | Employee import | Imported `department_id` wasn't checked against the importing company. | Only the company's own departments. | ✅ Fixed |
 | 51 | High | Employees | Removing an employee deleted their whole user account, so a company could add any customer by email and then wipe their account, cards and leads. | Accounts with their own cards are only unlinked (company cards removed, type back to individual); company-created accounts are deleted as before. | ✅ Fixed |
 | 52 | Medium | Company NFC | Issuing an employee card accepted any in-stock tag (iTap's unsold stock or another company's tags); assigning accepted any user and blacklisted tags. | Only the company's own tags, only its employees, never blacklisted/lost/suspended tags. | ✅ Fixed |
+| 53 | High | AI costs | Paid AI video generation (billed per second) had no limits: unlimited requests per user, several at once per card. Image-reading AI calls were unthrottled. | One animation in progress per card (409); `AI_ANIMATIONS_PER_DAY` per user (default 3, 429); image reading 20/hour per user. | ✅ Fixed |
 
 ## Production actions (outside the code)
 
 1. **Default passwords (finding 48):** after deploying, run `php artisan itap:expire-default-passwords --dry-run` (counts only), agree a time and tell companies their staff will need "Forgot password", then run `php artisan itap:expire-default-passwords`. Until then, those 414 accounts can be signed into with a known password.
 2. **Web shell:** see `docs/SECURITY_FINDINGS.md`.
-3. Settings to set on the server: `REVIEW_ACCOUNT_EMAIL`, `REVIEW_ACCOUNT_OTP` (store review), `ALLOW_DEMO_DATA=false`.
+3. Settings to set on the server: `REVIEW_ACCOUNT_EMAIL`, `REVIEW_ACCOUNT_OTP` (store review), `ALLOW_DEMO_DATA=false`, `AI_ANIMATIONS_PER_DAY` (default 3).
 
 ## Hosting implications (MilesWeb)
 

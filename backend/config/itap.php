@@ -18,6 +18,11 @@ return [
     */
     'allow_demo_data' => (bool) env('ALLOW_DEMO_DATA', false),
 
+    /* Paid AI features: per-user limits (video generation is billed per second). */
+    'ai' => [
+        'animations_per_day' => (int) env('AI_ANIMATIONS_PER_DAY', 3),
+    ],
+
     /* Wrong one-time-code attempts allowed per account before the code is cancelled. */
     'otp_max_attempts' => 5,
 ];
