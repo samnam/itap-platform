@@ -1,0 +1,22 @@
+{
+    "status": 201,
+    "body": {
+        "message": "User registered successfully",
+        "user": {
+            "type": "individual",
+            "fName": "Mona",
+            "mName": null,
+            "lName": "Ali",
+            "email": "mona@example.test",
+            "phone_num": "+974 5012 3456",
+            "profile_url_slug": "MonaAli-23456",
+            "sex": null,
+            "age": null,
+            "updated_at": "<datetime>",
+            "created_at": "<datetime>",
+            "id": "<int-id>"
+        },
+        "profile_url": "https://iTap.qa/MonaAli-23456",
+        "token": "<token>"
+    }
+}
