@@ -77,29 +77,31 @@ class LeadCaptureAndTrackingTest extends TestCase
         $this->assertMatchesSnapshot($this->postJson("/api/cards/{$card->id}/leads", ['email' => 'bad', 'latitude' => 200]), 'leads.store.validation');
     }
 
-    /** KNOWN ISSUE: unknown card gives 500 "Failed to save contact" instead of 404. */
-    public function test_unknown_card_returns_500(): void
+    /** FIXED (finding #12): unknown card returns 404 (was 500 "Failed to save contact"). */
+    public function test_unknown_card_returns_404(): void
     {
         $this->assertMatchesSnapshot($this->postJson('/api/cards/00000000-0000-0000-0000-000000000000/leads', $this->payload()), 'leads.store.unknown-card');
     }
 
-    /** KNOWN ISSUE: frozen cards still accept leads. */
-    public function test_frozen_card_still_accepts_leads(): void
+    /** FIXED (finding #7): inactive cards no longer accept leads. */
+    public function test_inactive_cards_reject_leads(): void
     {
-        Event::fake([LeadCreated::class]);
-        $card = $this->makeCard($this->makeUser(), ['status' => 'FROZEN']);
-
-        $this->postJson("/api/cards/{$card->id}/leads", $this->payload())->assertCreated();
+        foreach (['FROZEN', 'SUSPENDED', 'BLOCKED'] as $status) {
+            $card = $this->makeCard($this->makeUser(), ['status' => $status]);
+            $this->assertMatchesSnapshot($this->postJson("/api/cards/{$card->id}/leads", $this->payload()), 'leads.store.inactive-card');
+        }
+        $this->assertSame(0, Lead::count());
     }
 
-    /** KNOWN ISSUE: if Redis is unavailable the lead is rolled back and the visitor gets a 500. */
-    public function test_lead_is_lost_when_redis_is_down(): void
+    /** FIXED (finding #1): the lead is saved even when the analytics buffer (Redis) is down. */
+    public function test_lead_is_saved_when_redis_is_down(): void
     {
+        Event::fake([LeadCreated::class]);
         $this->redisDown = true;
         $card = $this->makeCard($this->makeUser());
 
-        $this->postJson("/api/cards/{$card->id}/leads", $this->payload())->assertStatus(500);
-        $this->assertSame(0, Lead::count());
+        $this->postJson("/api/cards/{$card->id}/leads", $this->payload())->assertCreated();
+        $this->assertSame(1, Lead::count());
     }
 
     public function test_track_social_click_counts_and_buffers(): void

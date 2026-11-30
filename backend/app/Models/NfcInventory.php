@@ -10,6 +10,9 @@ class NfcInventory extends Model
     use HasFactory;
 
     // UUID Configuration
+    /** Tag statuses that may never be claimed or re-linked. */
+    public const UNCLAIMABLE_STATUSES = ['BLACKLISTED', 'LOST', 'SUSPENDED'];
+
     public $incrementing = false;
     protected $keyType = 'string';
 

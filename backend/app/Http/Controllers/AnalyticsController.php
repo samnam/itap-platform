@@ -55,7 +55,7 @@ class AnalyticsController extends Controller
         }
 
         // 4. Handle Inactive/Deleted Cards
-        if ($card->trashed() || in_array($card->status, ['FROZEN', 'SUSPENDED', 'DEACTIVATED'])) {
+        if ($card->trashed() || in_array($card->status, \App\Models\Card::INACTIVE_STATUSES, true)) {
             return response()->json(['message' => 'Interaction ignored: Card is inactive'], 403);
         }
 

@@ -1,0 +1,6 @@
+{
+    "status": 500,
+    "body": {
+        "message": "Could not create the card. Please try again."
+    }
+}

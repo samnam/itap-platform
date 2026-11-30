@@ -21,6 +21,9 @@ class Card extends Model
         'video_url'     => 'gcs',
     ];
 
+    /** Statuses in which a card is hidden from the public and ignores interactions. */
+    public const INACTIVE_STATUSES = ['FROZEN', 'SUSPENDED', 'BLOCKED'];
+
     // UUID Configuration
     public $incrementing = false;
     protected $keyType = 'string';

@@ -59,7 +59,12 @@ trait IssuesCards
                 ->first();
 
             if (!$inventoryItem) {
-                throw new \Exception('Invalid NFC tag ID.');
+                throw new \App\Exceptions\CardClaimException('Invalid NFC tag ID.');
+            }
+
+            // Blacklisted, lost or suspended tags can't be (re)claimed.
+            if (in_array($inventoryItem->status, \App\Models\NfcInventory::UNCLAIMABLE_STATUSES, true)) {
+                throw new \App\Exceptions\CardClaimException('This NFC tag is not available.');
             }
 
             // 3. Reject only if another user/company already owns this tag.
@@ -69,7 +74,7 @@ trait IssuesCards
                 $isSameOwner = ($card->user_id && $inventoryItem->user_id === $card->user_id)
                     || ($card->company_id && $inventoryItem->company_id === $card->company_id);
                 if (!$isSameOwner) {
-                    throw new \Exception('This physical card is already linked to another profile.');
+                    throw new \App\Exceptions\CardClaimException('This physical card is already linked to another profile.');
                 }
             }
 

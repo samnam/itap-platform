@@ -62,16 +62,17 @@ class CardManagementTest extends TestCase
         $this->actingAs($user)->putJson("/api/cards/{$card->id}/profile", ['bio' => 'x'])->assertForbidden();
     }
 
-    /** KNOWN ISSUE: someone else's (or a missing) card crashes with 500 instead of 404, on profile/primary/freeze. */
-    public function test_foreign_card_actions_crash_with_500(): void
+    /** FIXED (finding #10): someone else's (or a missing) card returns 404 (was a 500 crash). */
+    public function test_foreign_card_actions_return_404(): void
     {
         $owner = $this->makeUser();
         $card = $this->makeCard($owner);
         $intruder = $this->makeUser();
 
-        $this->actingAs($intruder)->putJson("/api/cards/{$card->id}/profile", ['bio' => 'hacked'])->assertStatus(500);
-        $this->actingAs($intruder)->patchJson("/api/cards/{$card->id}/primary")->assertStatus(500);
-        $this->actingAs($intruder)->postJson("/api/cards/{$card->id}/freeze")->assertStatus(500);
+        $this->assertMatchesSnapshot($this->actingAs($intruder)->putJson("/api/cards/{$card->id}/profile", ['bio' => 'hacked']), 'cards.not-found');
+        $this->actingAs($intruder)->patchJson("/api/cards/{$card->id}/primary")->assertNotFound();
+        $this->actingAs($intruder)->postJson("/api/cards/{$card->id}/freeze")->assertNotFound();
+        $this->actingAs($intruder)->post("/api/cards/{$card->id}/upload-image", [], ['Accept' => 'application/json'])->assertNotFound();
         $this->assertSame('Hello from Doha', $card->fresh()->bio);
         $this->assertSame('ACTIVE', $card->fresh()->status);
     }
@@ -104,8 +105,8 @@ class CardManagementTest extends TestCase
         $this->assertMatchesSnapshot($this->actingAs($user)->postJson("/api/cards/{$first->id}/freeze"), 'cards.freeze.unfrozen');
     }
 
-    /** KNOWN ISSUE (data corruption): a company setting its primary card clears the primary flag of the user whose id equals the company id. */
-    public function test_company_set_primary_clears_unrelated_users_primary_card(): void
+    /** FIXED (finding #3): a company setting its primary card no longer touches the user with the same id. */
+    public function test_company_set_primary_only_affects_its_own_cards(): void
     {
         $victim = $this->makeUser();
         $victimCard = $this->makeCard($victim);
@@ -115,7 +116,8 @@ class CardManagementTest extends TestCase
 
         $this->actingAs(Company::find($victim->id))->patchJson("/api/cards/{$companyCard->id}/primary")->assertOk();
 
-        $this->assertFalse($victimCard->fresh()->is_primary);
+        $this->assertTrue($victimCard->fresh()->is_primary);
+        $this->assertTrue($companyCard->fresh()->is_primary);
     }
 
     public function test_virtual_card_gets_next_number_and_is_not_primary(): void
@@ -128,13 +130,13 @@ class CardManagementTest extends TestCase
         $this->assertMatchesSnapshot($res, 'cards.virtual.created');
     }
 
-    /** KNOWN ISSUE: internal error text is returned to the client. */
-    public function test_virtual_card_for_company_leaks_internal_error(): void
+    /** FIXED (finding #11): internal errors are logged, not sent to the client. */
+    public function test_virtual_card_failure_hides_internal_error(): void
     {
-        $res = $this->actingAs($this->makeCompany())->postJson('/api/cards/virtual')->assertStatus(400);
+        $res = $this->actingAs($this->makeCompany())->postJson('/api/cards/virtual');
 
-        $this->assertSame('Checkout failed.', $res->json('message'));
-        $this->assertStringContainsString('SQLSTATE', $res->json('error'));
+        $this->assertMatchesSnapshot($res, 'cards.virtual.failed');
+        $this->assertStringNotContainsString('SQLSTATE', $res->getContent());
     }
 
     public function test_claim_links_tag_to_primary_card(): void
@@ -159,26 +161,28 @@ class CardManagementTest extends TestCase
         $this->assertMatchesSnapshot($this->actingAs($user)->postJson('/api/cards/claim', ['tagId' => 'nope']), 'cards.claim.invalid');
     }
 
-    /** KNOWN ISSUE: an unowned BLACKLISTED tag can be claimed again. */
-    public function test_blacklisted_unowned_tag_can_be_claimed(): void
+    /** FIXED (finding #8): blacklisted, lost or suspended tags can't be claimed. */
+    public function test_unavailable_tags_cannot_be_claimed(): void
     {
         $user = $this->makeUser();
         $this->makeCard($user);
-        $tag = $this->makeTag(['status' => 'BLACKLISTED']);
 
-        $this->actingAs($user)->postJson('/api/cards/claim', ['tagId' => $tag->id])->assertOk();
-        $this->assertSame('CLAIMED', NfcInventory::find($tag->id)->status);
+        foreach (['BLACKLISTED', 'LOST', 'SUSPENDED'] as $status) {
+            $tag = $this->makeTag(['status' => $status]);
+            $this->assertMatchesSnapshot($this->actingAs($user)->postJson('/api/cards/claim', ['tagId' => $tag->id]), 'cards.claim.unavailable');
+            $this->assertSame($status, NfcInventory::find($tag->id)->status);
+        }
     }
 
-    /** KNOWN ISSUE: deleting a card renumbers the rest, so printed /{card_number}/{slug} links shift. */
-    public function test_delete_card_renumbers_and_promotes_primary(): void
+    /** FIXED (finding #9): deleting a card keeps the other cards' numbers (printed QR links stay valid). */
+    public function test_delete_card_keeps_numbers_and_promotes_primary(): void
     {
         $user = $this->makeUser();
         $first = $this->makeCard($user);
         $second = $this->makeCard($user, ['force_new' => true, 'is_primary' => false]);
 
         $this->assertMatchesSnapshot($this->actingAs($user)->deleteJson("/api/cards/{$first->id}"), 'cards.delete.reordered');
-        $this->assertSame([1, true], [$second->fresh()->card_number, $second->fresh()->is_primary]);
+        $this->assertSame([2, true], [$second->fresh()->card_number, $second->fresh()->is_primary]);
 
         $this->assertMatchesSnapshot($this->actingAs($user)->deleteJson("/api/cards/{$second->id}"), 'cards.delete.recreated-default');
         $this->assertSame(1, $user->cards()->count());

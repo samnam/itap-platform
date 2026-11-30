@@ -144,7 +144,7 @@ class ProfileController extends Controller
         }
 
         // 4. Check Card Status
-        if (in_array($card->status, ['FROZEN', 'SUSPENDED', 'DEACTIVATED'])) {
+        if (in_array($card->status, \App\Models\Card::INACTIVE_STATUSES, true)) {
             return response()->json(['message' => "This card is {$card->status}"], 403);
         }
 

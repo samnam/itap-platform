@@ -17,20 +17,32 @@ class ProcessAnalyticsBufferTest extends TestCase
 {
     use LegacyTestData, RefreshDatabase;
 
-    private function buffer(array $events): void
+    /** Fake Redis holding $events in the live buffer (or in a leftover processing batch). */
+    private function buffer(array $events, bool $leftover = false, bool $expectDelete = true): void
     {
         $raw = array_map('json_encode', $events);
-        Redis::shouldReceive('llen')->with('analytics:buffer')->andReturn(count($raw));
-        Redis::shouldReceive('lrange')->with('analytics:buffer', 0, -1)->andReturn($raw);
-        Redis::shouldReceive('del')->with('analytics:buffer')->once()->andReturn(1);
+        Redis::shouldReceive('exists')->with('analytics:buffer:processing')->andReturn($leftover ? 1 : 0);
+        if ($leftover) {
+            Redis::shouldReceive('rename')->never();
+        } else {
+            Redis::shouldReceive('llen')->with('analytics:buffer')->andReturn(count($raw));
+            Redis::shouldReceive('rename')->with('analytics:buffer', 'analytics:buffer:processing')->once()->andReturn(true);
+        }
+        Redis::shouldReceive('lrange')->with('analytics:buffer:processing', 0, -1)->andReturn($raw);
+        Redis::shouldReceive('del')->with('analytics:buffer:processing')->times($expectDelete ? 1 : 0)->andReturn(1);
+    }
+
+    private function locateAs(string $country, string $city): void
+    {
+        $pos = new Position;
+        $pos->countryName = $country;
+        $pos->cityName = $city;
+        Location::shouldReceive('get')->andReturn($pos);
     }
 
     public function test_aggregates_taps_leads_social_and_locations(): void
     {
-        $pos = new Position;
-        $pos->countryName = 'Qatar';
-        $pos->cityName = 'Doha';
-        Location::shouldReceive('get')->andReturn($pos);
+        $this->locateAs('Qatar', 'Doha');
 
         $card = $this->makeCard($this->makeUser());
         $ts = strtotime('2026-11-01 10:15:00 UTC');
@@ -57,8 +69,43 @@ class ProcessAnalyticsBufferTest extends TestCase
         $this->assertSame(['iPhone', 'iOS', 'Safari'], [$visits[0]->device_type, $visits[0]->platform, $visits[0]->browser]);
     }
 
+    /** FIXED (finding #2): a failed save keeps the batch for the next run instead of losing it. */
+    public function test_failed_save_keeps_the_batch(): void
+    {
+        $this->locateAs('Qatar', 'Doha');
+        $card = $this->makeCard($this->makeUser());
+        $this->buffer([['type' => 'tap', 'card_id' => $card->id, 'timestamp' => time(), 'ip' => '1.2.3.4', 'ua' => 'x']], expectDelete: false);
+        CardHourlyStat::saving(fn () => throw new \RuntimeException('database unavailable'));
+
+        $this->artisan('analytics:process')->assertFailed();
+        $this->assertSame(0, Visit::count());
+    }
+
+    /** FIXED (finding #2): a batch left by a failed run is processed before claiming a new one. */
+    public function test_leftover_batch_is_retried_first(): void
+    {
+        $this->locateAs('Qatar', 'Doha');
+        $card = $this->makeCard($this->makeUser());
+        $this->buffer([['type' => 'tap', 'card_id' => $card->id, 'timestamp' => time(), 'ip' => '1.2.3.4', 'ua' => 'x']], leftover: true);
+
+        $this->artisan('analytics:process')->assertSuccessful();
+        $this->assertSame(1, Visit::count());
+    }
+
+    /** FIXED (finding #14): private/local IPs are no longer looked up (or recorded as Egypt). */
+    public function test_local_ips_are_not_geolocated(): void
+    {
+        Location::shouldReceive('get')->never();
+        $card = $this->makeCard($this->makeUser());
+        $this->buffer([['type' => 'tap', 'card_id' => $card->id, 'timestamp' => time(), 'ip' => '127.0.0.1', 'ua' => 'x']]);
+
+        $this->artisan('analytics:process')->assertSuccessful();
+        $this->assertSame(['Unknown', 'Unknown'], [Visit::sole()->country, Visit::sole()->city]);
+    }
+
     public function test_empty_buffer_does_nothing(): void
     {
+        Redis::shouldReceive('exists')->andReturn(0);
         Redis::shouldReceive('llen')->andReturn(0);
 
         $this->artisan('analytics:process')->assertSuccessful();

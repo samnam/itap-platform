@@ -98,7 +98,7 @@ class Company extends Authenticatable implements MustVerifyEmail{
                 'expires_at' => now()->addMinutes(10)
             ]
         );
-        \Log::info('Sending OTP to company: ' . $this->id . ' with code: ' . $code);
+        \Log::info('Sending email verification OTP to company: ' . $this->id);
         $this->notify(new VerifyEmailWithOtp($code));
     }
 

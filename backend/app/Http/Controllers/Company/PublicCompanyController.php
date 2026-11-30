@@ -45,7 +45,7 @@ class PublicCompanyController extends Controller
             ->first();
 
         // Record Visit if Card exists and is active
-        if ($card && !in_array($card->status, ['FROZEN', 'SUSPENDED', 'DEACTIVATED'])) {
+        if ($card && !in_array($card->status, \App\Models\Card::INACTIVE_STATUSES, true)) {
             
             // Record analytics event
             $analytics->recordVisit($card, $request);

@@ -52,9 +52,15 @@ class LeadController extends Controller
             'longitude' => 'nullable|numeric|between:-180,180',
         ]);
 
+        $card = Card::find($cardId);
+        if (!$card) {
+            return response()->json(['message' => 'Card not found'], 404);
+        }
+        if ($card->status !== 'ACTIVE') {
+            return response()->json(['message' => 'This card is not accepting contacts'], 403);
+        }
+
         try {
-            // Find the card to get the actual UUID
-            $card = Card::findOrFail($cardId);
 
             $latitude = $validated['latitude'] ?? null;
             $longitude = $validated['longitude'] ?? null;
@@ -446,6 +452,12 @@ class LeadController extends Controller
         return [$userLocation->latitude, $userLocation->longitude];
     }
 
+    /**
+     * Queue an analytics event for `analytics:process`.
+     *
+     * Best-effort and only after the surrounding transaction commits: an analytics outage
+     * (e.g. Redis down) must never roll back or fail the lead itself.
+     */
     private function pushToAnalyticsBuffer($card, $type, $request)
     {
         $analyticsData = [
@@ -457,7 +469,12 @@ class LeadController extends Controller
             'ua'        => $request->userAgent(),
         ];
 
-        // This pushes to the same key the command processes
-        Redis::rpush('analytics:buffer', json_encode($analyticsData));
+        DB::afterCommit(function () use ($analyticsData) {
+            try {
+                Redis::rpush('analytics:buffer', json_encode($analyticsData));
+            } catch (\Throwable $e) {
+                \Log::warning('Analytics buffer unavailable; lead event not counted: '.$e->getMessage());
+            }
+        });
     }
 }

@@ -40,6 +40,9 @@ class CardController extends Controller
                 if (!$inventoryItem) {
                     return response()->json(['message' => 'Invalid NFC tag ID.'], 404);
                 }
+                if (in_array($inventoryItem->status, NfcInventory::UNCLAIMABLE_STATUSES, true)) {
+                    return response()->json(['message' => 'This NFC tag is not available.'], 400);
+                }
                 if (($inventoryItem->assigned || $inventoryItem->status === 'CLAIMED') && $inventoryItem->user_id !== null && $inventoryItem->user_id !== $user->id) {
                     return response()->json(['message' => 'This physical card is already linked to another profile.'], 403);
                 }
@@ -80,8 +83,12 @@ class CardController extends Controller
                 'data' => $card->fresh()
             ]);
 
-        } catch (\Exception $e) {
+        } catch (\App\Exceptions\CardClaimException $e) {
             return response()->json(['message' => $e->getMessage()], 400);
+        } catch (\Throwable $e) {
+            \Log::error('Card claim failed: '.$e->getMessage());
+
+            return response()->json(['message' => 'Could not activate the card. Please try again.'], 500);
         }
     }
 
@@ -258,7 +265,7 @@ class CardController extends Controller
             
         
         // Validate card existence and status
-        if (!$card || in_array($card->status, ['FROZEN', 'SUSPENDED', 'DEACTIVATED'])) {
+        if (!$card || in_array($card->status, Card::INACTIVE_STATUSES, true)) {
             return response()->json(['message' => 'Card not available'], 404);
         }
 
@@ -433,17 +440,9 @@ class CardController extends Controller
     {
         $user = $request->user();
 
-        if ($user instanceof User) {
-            $card = Card::where('id', $id)
-                        ->where('user_id', $user->id)
-                        ->first();
-        } 
-        
-        elseif ($user instanceof Company) {
-            $card = Card::where('id', $id)
-                        ->where('company_id', $user->id)
-                        ->whereNull('user_id')
-                        ->first();
+        $card = $this->findOwnedCard($user, $id);
+        if (!$card) {
+            return response()->json(['message' => 'Card not found'], 404);
         }
         
         // 1. Authorization & Employee Checks
@@ -483,22 +482,11 @@ class CardController extends Controller
     {
         $user = $request->user();
 
-        if ($user instanceof User) {
-            $card = Card::where('id', $id)
-                        ->where('user_id', $user->id)
-                        ->first();
-        } 
-        
-        elseif ($user instanceof Company) {
-            $card = Card::where('id', $id)
-                        ->where('company_id', $user->id)
-                        ->whereNull('user_id')
-                        ->first();
+        $card = $this->findOwnedCard($user, $id);
+        if (!$card) {
+            return response()->json(['message' => 'Card not found'], 404);
         }
 
-        if(!$card){
-            return response()->json(['Card Not Found!'], 404);
-        }
         // 1. Employee Check
         if ($card->type === 'EMPLOYEE' && !($card->settings['can_employee_edit'] ?? false)) {
             return response()->json(['message' => 'Editing disabled.'], 403);
@@ -534,26 +522,19 @@ class CardController extends Controller
     public function setPrimary(Request $request, $id)
     {
         $user = $request->user();
-        if ($user instanceof User) {
-            $card = Card::where('id', $id)
-                        ->where('user_id', $user->id)
-                        ->first();
-        } 
-        
-        elseif ($user instanceof Company) {
-            $card = Card::where('id', $id)
-                        ->where('company_id', $user->id)
-                        ->whereNull('user_id')
-                        ->first();
+        $card = $this->findOwnedCard($user, $id);
+        if (!$card) {
+            return response()->json(['message' => 'Card not found'], 404);
         }
 
         if ($card->status !== 'ACTIVE') {
             return response()->json(['message' => 'Cannot set inactive card as primary'], 400);
         }
 
-        DB::transaction(function () use ($user, $id) {
-            Card::where('user_id', $user->id)->update(['is_primary' => false]);
-            Card::where('id', $id)->update(['is_primary' => true]);
+        DB::transaction(function () use ($user, $card) {
+            // Only this owner's cards (a company's own cards have no user_id).
+            $this->ownedCards($user)->update(['is_primary' => false]);
+            Card::where('id', $card->id)->update(['is_primary' => true]);
         });
 
         return response()->json(['message' => 'Card set as primary']);
@@ -565,17 +546,9 @@ class CardController extends Controller
     public function freeze(Request $request, $id)
     {
         $user = $request->user();
-        if ($user instanceof User) {
-            $card = Card::where('id', $id)
-                        ->where('user_id', $user->id)
-                        ->first();
-        } 
-        
-        elseif ($user instanceof Company) {
-            $card = Card::where('id', $id)
-                        ->where('company_id', $user->id)
-                        ->whereNull('user_id')
-                        ->first();
+        $card = $this->findOwnedCard($user, $id);
+        if (!$card) {
+            return response()->json(['message' => 'Card not found'], 404);
         }
 
         $newStatus = ($card->status === 'ACTIVE') ? 'FROZEN' : 'ACTIVE';
@@ -624,11 +597,10 @@ class CardController extends Controller
                 'data'    => $card->load('nfcTag')
             ], 201);
 
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Checkout failed.',
-                'error'   => $e->getMessage()
-            ], 400);
+        } catch (\Throwable $e) {
+            \Log::error('Virtual card creation failed: '.$e->getMessage());
+
+            return response()->json(['message' => 'Could not create the card. Please try again.'], 500);
         }
     }
     /**
@@ -814,14 +786,9 @@ class CardController extends Controller
                     ]);
 
                 } else {
-                    // D. Scenario 2: Re-index numbers and Assign Primary
-                    
-                    // Re-index card numbers (1, 2, 3...)
-                    foreach ($remainingCards as $index => $c) {
-                        if ($c->card_number !== ($index + 1)) {
-                            $c->update(['card_number' => $index + 1]);
-                        }
-                    }
+                    // D. Scenario 2: Assign Primary.
+                    // Card numbers are NOT re-indexed: they appear in printed QR links
+                    // (/{card_number}/{slug}), so they must never change once issued.
 
                     // If primary was deleted, set the first available card as primary
                     if ($wasPrimary) {
@@ -832,7 +799,7 @@ class CardController extends Controller
                     }
 
                     return response()->json([
-                        'message' => 'Card deleted permanently and list reordered.',
+                        'message' => 'Card deleted permanently.',
                         'action'  => 'reordered'
                     ]);
                 }
@@ -841,5 +808,18 @@ class CardController extends Controller
         } catch (\Exception $e) {
             return response()->json(['message' => 'An error occurred while deleting the card.'], 500);
         }
+    }
+
+    /** Cards owned by the signed-in account: a user's cards, or a company's own (non-employee) cards. */
+    private function ownedCards(User|Company $owner)
+    {
+        return $owner instanceof Company
+            ? Card::where('company_id', $owner->id)->whereNull('user_id')
+            : Card::where('user_id', $owner->id);
+    }
+
+    private function findOwnedCard(User|Company $owner, string $id): ?Card
+    {
+        return $this->ownedCards($owner)->where('id', $id)->first();
     }
 }

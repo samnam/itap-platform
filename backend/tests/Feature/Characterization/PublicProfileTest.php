@@ -78,12 +78,13 @@ class PublicProfileTest extends TestCase
         $this->assertMatchesSnapshot($this->getJson('/api/mona-ali'), 'public.slug.frozen');
     }
 
-    /** KNOWN ISSUE: BLOCKED cards are still shown (code checks a non-existent DEACTIVATED status). */
-    public function test_blocked_card_is_still_shown(): void
+    /** FIXED (finding #6): BLOCKED cards are hidden like FROZEN/SUSPENDED ones. */
+    public function test_blocked_card_is_hidden(): void
     {
         $this->cardWithLinks(['status' => 'BLOCKED']);
 
-        $this->getJson('/api/mona-ali')->assertOk()->assertJsonPath('status', 'BLOCKED');
+        $this->assertMatchesSnapshot($this->getJson('/api/mona-ali'), 'public.slug.blocked');
+        $this->assertSame([], $this->events);
     }
 
     public function test_company_slug_returns_company_card_without_user(): void

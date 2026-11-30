@@ -135,7 +135,7 @@ class User extends Authenticatable implements MustVerifyEmail{
             'expires_at' => now()->addMinutes(10), 
             'type' => 'email_verification'
         ]);
-        \Log::info('Sending OTP to user: ' . $this->id . ' with code: ' . $code);
+        \Log::info('Sending email verification OTP to user: ' . $this->id);
         $this->notify(new VerifyEmailWithOtp($code));
     }
     

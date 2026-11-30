@@ -48,23 +48,43 @@ class AuthLoginTest extends TestCase
         $this->assertMatchesSnapshot($this->postJson('/api/login', []), 'auth.login.validation');
     }
 
-    /** KNOWN ISSUE: no attempt limit beyond the global 120/min API limit (LoginRequest's limiter is unused). */
-    public function test_repeated_failures_are_not_locked_out(): void
+    /** FIXED (finding #5): after 5 failures per email+IP in a minute, login returns 429, even with the right password. */
+    public function test_repeated_failures_are_locked_out(): void
     {
         $this->makeUser(['email' => 'sam@example.test']);
-        for ($i = 0; $i < 10; $i++) {
+        for ($i = 0; $i < 5; $i++) {
             $this->postJson('/api/login', ['email' => 'sam@example.test', 'password' => "wrong$i"])->assertStatus(400);
         }
 
+        $res = $this->postJson('/api/login', ['email' => 'sam@example.test', 'password' => 'password123'])->assertStatus(429);
+        $this->assertStringStartsWith('Too many login attempts.', $res->json('message'));
+
+        // Other accounts from the same IP are not affected.
+        $this->makeUser(['email' => 'other@example.test']);
+        $this->postJson('/api/login', ['email' => 'other@example.test', 'password' => 'password123'])->assertOk();
+    }
+
+    public function test_successful_login_resets_the_failure_count(): void
+    {
+        $this->makeUser(['email' => 'sam@example.test']);
+        foreach (range(1, 4) as $i) {
+            $this->postJson('/api/login', ['email' => 'sam@example.test', 'password' => 'wrong'])->assertStatus(400);
+        }
+        $this->postJson('/api/login', ['email' => 'sam@example.test', 'password' => 'password123'])->assertOk();
+
+        foreach (range(1, 4) as $i) {
+            $this->postJson('/api/login', ['email' => 'sam@example.test', 'password' => 'wrong'])->assertStatus(400);
+        }
         $this->postJson('/api/login', ['email' => 'sam@example.test', 'password' => 'password123'])->assertOk();
     }
 
-    /** KNOWN ISSUE: hard-coded store-review account bypasses the password hash check. */
-    public function test_hardcoded_review_account_bypasses_hash_check(): void
+    /** FIXED (finding #4): the review account needs its real stored password; the hard-coded bypass is gone. */
+    public function test_review_account_uses_its_stored_password(): void
     {
         $this->makeUser(['email' => 'test@itap.qa', 'password' => 'something-else']);
 
-        $this->postJson('/api/login', ['email' => 'test@itap.qa', 'password' => '#Test123'])->assertOk();
+        $this->postJson('/api/login', ['email' => 'test@itap.qa', 'password' => '#Test123'])->assertStatus(400);
+        $this->postJson('/api/login', ['email' => 'test@itap.qa', 'password' => 'something-else'])->assertOk();
     }
 
     public function test_logout_revokes_only_the_current_token(): void

@@ -1,6 +1,6 @@
 {
-    "status": 500,
+    "status": 404,
     "body": {
-        "message": "Failed to save contact"
+        "message": "Card not found"
     }
 }
