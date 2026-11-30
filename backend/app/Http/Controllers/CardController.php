@@ -415,7 +415,7 @@ class CardController extends Controller
 
     public function downloadWalletPass(Request $request, Card $card, WalletPassService $walletPassService)
     {
-        if ($card->user_id !== $request->user()->id) {
+        if (! Card::ownedBy($request->user())->whereKey($card->id)->exists()) {
             return response()->json(['message' => 'Unauthorized card access'], 403);
         }
 
@@ -532,7 +532,7 @@ class CardController extends Controller
 
         DB::transaction(function () use ($user, $card) {
             // Only this owner's cards (a company's own cards have no user_id).
-            $this->ownedCards($user)->update(['is_primary' => false]);
+            Card::ownedBy($user)->update(['is_primary' => false]);
             Card::where('id', $card->id)->update(['is_primary' => true]);
         });
 
@@ -809,16 +809,8 @@ class CardController extends Controller
         }
     }
 
-    /** Cards owned by the signed-in account: a user's cards, or a company's own (non-employee) cards. */
-    private function ownedCards(User|Company $owner)
-    {
-        return $owner instanceof Company
-            ? Card::where('company_id', $owner->id)->whereNull('user_id')
-            : Card::where('user_id', $owner->id);
-    }
-
     private function findOwnedCard(User|Company $owner, string $id): ?Card
     {
-        return $this->ownedCards($owner)->where('id', $id)->first();
+        return Card::ownedBy($owner)->where('id', $id)->first();
     }
 }

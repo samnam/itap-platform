@@ -295,7 +295,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         });
 
         // User metadata (device, app version, age, etc.)
-        Route::controller(UserMetadataController::class)->prefix('metadata')->group(function () {
+        Route::controller(UserMetadataController::class)->prefix('metadata')->middleware('individual')->group(function () {
             Route::post('/', 'store');
         });
 
@@ -340,7 +340,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         });
 
         // 4. My Orders
-        Route::controller(OrderController::class)->prefix('order')->group(function (){
+        Route::controller(OrderController::class)->prefix('order')->middleware('individual')->group(function (){
             Route::get('/', 'index');   
             Route::post('/', 'store');  
             Route::put('/{id}', 'update'); 
@@ -351,7 +351,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         // Get stats for a specific card (Taps, Leads, Location breakdown)
         Route::get('/statistics', [UserStatisticsController::class, 'getUserStats']);
 
-        Route::controller(AiAutomationController::class)->prefix('ai')->group(function (){
+        Route::controller(AiAutomationController::class)->prefix('ai')->middleware('individual')->group(function (){
             Route::post('/extract_card_info_from_image', 'extract_card_info_from_image');   
             Route::post('/extract_contact_from_image', 'extract_contact_from_image');  
             Route::post('/animate_card_image', 'animate_card_image');  
@@ -362,7 +362,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         // ----------------------------------------------------
         // REVIEW ACCOUNT ROUTES
         // ----------------------------------------------------
-        Route::controller(ReviewAuthController::class)->prefix('review')->group(function () {
+        Route::controller(ReviewAuthController::class)->prefix('review')->middleware('individual')->group(function () {
             Route::get('/claimed-url', 'getClaimedUrl');
             Route::put('/claimed-url', 'setClaimedUrl')->middleware('throttle:review-claimed-url');
         });
@@ -445,7 +445,7 @@ Route::middleware(['auth:sanctum', 'super_admin', 'verified'])->prefix('admin')-
     });
 
     // // 4. Orders Control
-    // Route::controller(OrderController::class)->prefix('order')->group(function () {
+    // Route::controller(OrderController::class)->prefix('order')->middleware('individual')->group(function () {
     //     Route::get('/all', 'superAdminIndex');
     //     Route::put('/status/{id}', 'status');    
     // });

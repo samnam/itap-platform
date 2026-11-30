@@ -266,6 +266,17 @@ protected static function boot()
     }
 
     /**
+     * Cards owned by an account: a user's own cards, or a company's own (non-employee) cards.
+     * Use this instead of `where('user_id', $account->id)`: user and company ids overlap.
+     */
+    public function scopeOwnedBy($query, User|Company $account)
+    {
+        return $account instanceof Company
+            ? $query->where('company_id', $account->id)->whereNull('user_id')
+            : $query->where('user_id', $account->id);
+    }
+
+    /**
      * Whether $account may manage this card (links, details): its owner, the company it
      * belongs to, or an admin employee of that company. User and company ids are compared
      * only with their own kind: the two id ranges overlap.

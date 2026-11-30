@@ -35,7 +35,7 @@ class LeadController extends Controller
 
     public function getAllLeads(Request $request)
     {
-        $cardIds = $this->ownedCards($request->user())->pluck('id');
+        $cardIds = Card::ownedBy($request->user())->pluck('id');
         $leads = Lead::whereIn('card_id', $cardIds)->latest()->get();
 
         return response()->json($leads);
@@ -118,7 +118,7 @@ class LeadController extends Controller
 
         try {
             // Ensure security: Card must belong to the user
-            $card = $this->ownedCards($request->user())
+            $card = Card::ownedBy($request->user())
                 ->where('id', $cardId)
                 ->firstOrFail();
 
@@ -168,7 +168,7 @@ class LeadController extends Controller
 
         try {
             // 2. Verify Card Ownership
-            $card = $this->ownedCards($request->user())
+            $card = Card::ownedBy($request->user())
                 ->where('id', $cardId)
                 ->firstOrFail();
 
@@ -198,7 +198,7 @@ class LeadController extends Controller
     {
         try {
             // 1. Verify Card Ownership
-            $card = $this->ownedCards($request->user())
+            $card = Card::ownedBy($request->user())
                 ->where('id', $cardId)
                 ->firstOrFail();
 
@@ -234,7 +234,7 @@ class LeadController extends Controller
 
         try {
             // 2. Security Check
-            $card = $this->ownedCards($request->user())
+            $card = Card::ownedBy($request->user())
                 ->where('id', $cardId)
                 ->firstOrFail();
 
@@ -464,14 +464,6 @@ class LeadController extends Controller
                 \Log::warning('Analytics buffer unavailable; lead event not counted: '.$e->getMessage());
             }
         });
-    }
-
-    /** Cards whose leads the account owns: a user's cards, or a company's own (non-employee) cards. */
-    private function ownedCards(User|Company $account)
-    {
-        return $account instanceof Company
-            ? Card::where('company_id', $account->id)->whereNull('user_id')
-            : Card::where('user_id', $account->id);
     }
 
     /** vCard text value (RFC 6350 3.4): escape \ , ; and turn line breaks into \n so input can't add fields. */

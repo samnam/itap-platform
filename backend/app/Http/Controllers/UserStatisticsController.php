@@ -18,8 +18,8 @@ class UserStatisticsController extends Controller
 
         // 1. Find the specific card AND verify ownership
         // لازم نتأكد إن user_id هو صاحب الطلب عشان محدش يشوف إحصائيات غيره
-        $card = Card::where('card_number', $card_number)
-            ->where('user_id', $user->id)
+        $card = Card::ownedBy($user)
+            ->where('card_number', $card_number)
             ->first();
 
         if (!$card) {
@@ -65,7 +65,7 @@ class UserStatisticsController extends Controller
         $user = $request->user();
 
         // 1. Retrieve all card IDs associated with the user
-        $cardIds = Card::where('user_id', $user->id)->pluck('id');
+        $cardIds = Card::ownedBy($user)->pluck('id');
 
         if ($cardIds->isEmpty()) {
             return response()->json(['message' => 'No cards found'], 404);

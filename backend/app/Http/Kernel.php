@@ -66,6 +66,7 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \App\Http\Middleware\EnsureEmailIsVerified::class,
         'company' => \App\Http\Middleware\ResolveCompanyContext::class,
+        'individual' => \App\Http\Middleware\EnsureIndividualAccount::class,
         'super_admin' => \App\Http\Middleware\CheckSuperAdmin::class,
         'qr.proxy' => \App\Http\Middleware\QrProxyMiddleware::class,
     ];
